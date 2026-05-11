@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Home, ShoppingBag, ClockIcon, User } from 'lucide-react'
+import { Home, ShoppingBag, ClockIcon, User, Gift } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { haptic } from '@/lib/telegram'
 
@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home, exact: true },
   { to: '/products', label: 'Shop', icon: ShoppingBag, exact: false },
   { to: '/history', label: 'Orders', icon: ClockIcon, exact: false },
+  { to: '/referrals', label: 'Referrals', icon: Gift, exact: false },
   { to: '/profile', label: 'Profile', icon: User, exact: false },
 ]
 

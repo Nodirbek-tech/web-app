@@ -23,6 +23,7 @@ import { PaymentsModule } from './payments/payments.module';
 import { FulfillmentModule } from './fulfillment/fulfillment.module';
 import { TelegramModule } from './telegram/telegram.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { ReferralsModule } from './referrals/referrals.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { THROTTLE_LIMIT, THROTTLE_TTL } from './common/constants/app.constants';
 
@@ -82,6 +83,7 @@ import { THROTTLE_LIMIT, THROTTLE_TTL } from './common/constants/app.constants';
     TelegramModule,
     FulfillmentModule,
     RealtimeModule,
+    ReferralsModule,
   ],
 })
 export class AppModule implements NestModule {

@@ -12,6 +12,12 @@ import { AdminFulfillmentDetailPage } from '../pages/AdminFulfillmentDetailPage'
 import { AdminTelegramBalancePage } from '../pages/AdminTelegramBalancePage'
 import { AdminProvidersPage } from '../pages/AdminProvidersPage'
 import { AdminFailedOrdersPage } from '../pages/AdminFailedOrdersPage'
+import { AdminReferralOverviewPage } from '@/features/admin/referrals/pages/AdminReferralOverviewPage'
+import { AdminReferralRelationshipsPage } from '@/features/admin/referrals/pages/AdminReferralRelationshipsPage'
+import { AdminReferralRewardsPage } from '@/features/admin/referrals/pages/AdminReferralRewardsPage'
+import { AdminReferralFraudPage } from '@/features/admin/referrals/pages/AdminReferralFraudPage'
+import { AdminReferralLeaderboardPage } from '@/features/admin/referrals/pages/AdminReferralLeaderboardPage'
+import { AdminReferralRulesPage } from '@/features/admin/referrals/pages/AdminReferralRulesPage'
 
 export function AdminRoutes() {
   return (
@@ -31,6 +37,13 @@ export function AdminRoutes() {
           <Route path="telegram/balance" element={<AdminTelegramBalancePage />} />
           <Route path="providers" element={<AdminProvidersPage />} />
           <Route path="failed-orders" element={<AdminFailedOrdersPage />} />
+          {/* Referrals */}
+          <Route path="referrals" element={<AdminReferralOverviewPage />} />
+          <Route path="referrals/relationships" element={<AdminReferralRelationshipsPage />} />
+          <Route path="referrals/rewards" element={<AdminReferralRewardsPage />} />
+          <Route path="referrals/fraud" element={<AdminReferralFraudPage />} />
+          <Route path="referrals/leaderboard" element={<AdminReferralLeaderboardPage />} />
+          <Route path="referrals/rules" element={<AdminReferralRulesPage />} />
         </Route>
       </Route>
 

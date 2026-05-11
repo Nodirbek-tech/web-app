@@ -6,6 +6,7 @@ interface TelegramWebApp {
     user?: TelegramUser
     auth_date?: number
     hash?: string
+    start_param?: string
   }
   colorScheme: 'dark' | 'light'
   themeParams: {

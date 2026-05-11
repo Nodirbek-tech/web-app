@@ -78,35 +78,98 @@ enum FulfillmentType {
   TELEGRAM_PREMIUM
 }
 
-model User {
-  id         String   @id @default(cuid())
-  telegramId String?  @unique
-  firstName  String?
-  lastName   String?
-  username   String?
-  phone      String?
-  role       UserRole @default(USER)
-  isBlocked  Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+// ─── Referral Enums ───────────────────────────────────────────────────────────
 
-  orders    Order[]
-  referrals Referral[] @relation("ReferrerRelation")
-  referred  Referral[] @relation("ReferredUserRelation")
+enum ReferralStatus {
+  PENDING
+  COMPLETED
+  REJECTED
+}
+
+enum ReferralFraudStatus {
+  CLEAN
+  SUSPICIOUS
+  FLAGGED
+  CLEARED
+}
+
+enum ReferralRewardStatus {
+  PENDING
+  ISSUED
+  CANCELLED
+  REVERSED
+}
+
+enum ReferralEventType {
+  CODE_CREATED
+  LINK_OPENED
+  RELATIONSHIP_CREATED
+  RELATIONSHIP_REJECTED
+  ORDER_COMPLETED
+  REWARD_PENDING
+  REWARD_ISSUED
+  REWARD_REJECTED
+  FRAUD_FLAGGED
+}
+
+enum ReferralRewardMode {
+  FIXED
+  PER_100_STARS
+}
+
+enum FraudSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum FraudFlagStatus {
+  OPEN
+  REVIEWED
+  DISMISSED
+  CONFIRMED
+}
+
+// ─── Core Models ──────────────────────────────────────────────────────────────
+
+model User {
+  id                       String   @id @default(cuid())
+  telegramId               String?  @unique
+  firstName                String?
+  lastName                 String?
+  username                 String?
+  phone                    String?
+  role                     UserRole @default(USER)
+  isBlocked                Boolean  @default(false)
+  referralCode             String?  @unique
+  referredByUserId         String?
+  referralBonusStars       Int      @default(0)
+  referralTotalEarnedStars Int      @default(0)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  orders               Order[]
+  referredBy           User?                  @relation("UserReferredBy", fields: [referredByUserId], references: [id])
+  referredUsers        User[]                 @relation("UserReferredBy")
+  inviterRelationships ReferralRelationship[] @relation("InviterRelation")
+  invitedRelationship  ReferralRelationship?  @relation("InvitedRelation")
+  referralRewardsEarned ReferralReward[]      @relation("InviterRewards")
+  referralEvents       ReferralEvent[]
 
   @@index([telegramId])
+  @@index([referralCode])
 }
 
 model AdminUser {
-  id          String    @id @default(cuid())
-  email       String    @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   passwordHash String
-  fullName    String?
-  role        AdminRole @default(ADMIN)
-  isActive    Boolean   @default(true)
-  lastLoginAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  fullName     String?
+  role         AdminRole @default(ADMIN)
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 model Product {
@@ -187,19 +250,6 @@ model Transaction {
   @@index([status])
   @@index([providerTransactionId])
   @@index([providerPaymentId])
-}
-
-model Referral {
-  id             String   @id @default(cuid())
-  referrerId     String
-  referredUserId String
-  rewardStars    Int      @default(0)
-  isRewarded     Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  referrer     User @relation("ReferrerRelation", fields: [referrerId], references: [id])
-  referredUser User @relation("ReferredUserRelation", fields: [referredUserId], references: [id])
 }
 
 model WebhookLog {
@@ -287,5 +337,119 @@ model Notification {
 
   @@index([type])
   @@index([isRead])
+  @@index([createdAt])
+}
+
+// ─── Referral Models ──────────────────────────────────────────────────────────
+
+model ReferralRelationship {
+  id                    String              @id @default(cuid())
+  inviterUserId         String
+  invitedUserId         String              @unique
+  referralCode          String
+  status                ReferralStatus      @default(PENDING)
+  firstOrderId          String?
+  firstCompletedOrderAt DateTime?
+  rewardIssued          Boolean             @default(false)
+  fraudStatus           ReferralFraudStatus @default(CLEAN)
+  fraudReason           String?
+  metadata              Json?
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+
+  inviter    User              @relation("InviterRelation", fields: [inviterUserId], references: [id])
+  invited    User              @relation("InvitedRelation", fields: [invitedUserId], references: [id])
+  rewards    ReferralReward[]
+  fraudFlags ReferralFraudFlag[]
+
+  @@unique([inviterUserId, invitedUserId])
+  @@index([inviterUserId])
+  @@index([referralCode])
+  @@index([status])
+  @@index([fraudStatus])
+  @@index([createdAt])
+}
+
+model ReferralReward {
+  id             String               @id @default(cuid())
+  inviterUserId  String
+  invitedUserId  String
+  orderId        String
+  relationshipId String
+  rewardStars    Int
+  status         ReferralRewardStatus @default(PENDING)
+  reason         String?
+  issuedAt       DateTime?
+  metadata       Json?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+
+  inviter      User                 @relation("InviterRewards", fields: [inviterUserId], references: [id])
+  relationship ReferralRelationship @relation(fields: [relationshipId], references: [id])
+
+  @@unique([orderId, inviterUserId])
+  @@index([inviterUserId])
+  @@index([invitedUserId])
+  @@index([orderId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ReferralEvent {
+  id            String            @id @default(cuid())
+  userId        String?
+  inviterUserId String?
+  invitedUserId String?
+  orderId       String?
+  type          ReferralEventType
+  message       String
+  metadata      Json?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime          @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([inviterUserId])
+  @@index([invitedUserId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model ReferralRule {
+  id             String             @id @default(cuid())
+  name           String
+  productType    ProductType
+  minStarsAmount Int?
+  rewardStars    Int
+  rewardMode     ReferralRewardMode @default(FIXED)
+  isActive       Boolean            @default(true)
+  priority       Int                @default(0)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([productType])
+  @@index([isActive])
+  @@index([priority])
+}
+
+model ReferralFraudFlag {
+  id             String          @id @default(cuid())
+  relationshipId String?
+  userId         String?
+  inviterUserId  String?
+  invitedUserId  String?
+  severity       FraudSeverity
+  reason         String
+  status         FraudFlagStatus @default(OPEN)
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+  reviewedAt     DateTime?
+
+  relationship ReferralRelationship? @relation(fields: [relationshipId], references: [id], onDelete: SetNull)
+
+  @@index([severity])
+  @@index([status])
   @@index([createdAt])
 }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TelegramModule } from '../telegram/telegram.module';
+import { ReferralsModule } from '../referrals/referrals.module';
 import { AdminFulfillmentsController } from './admin/admin-fulfillments.controller';
 import { AdminFulfillmentsService } from './admin/admin-fulfillments.service';
 import { FulfillmentProcessorService } from './fulfillment-processor.service';
@@ -7,7 +8,7 @@ import { FulfillmentRetryService } from './fulfillment-retry.service';
 import { FulfillmentService } from './fulfillment.service';
 
 @Module({
-  imports: [TelegramModule],
+  imports: [TelegramModule, ReferralsModule],
   controllers: [AdminFulfillmentsController],
   providers: [
     FulfillmentService,

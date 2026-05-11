@@ -4,6 +4,7 @@ import { PrismaService } from '../database/prisma.service';
 import { TelegramService } from '../telegram/telegram.service';
 import { FulfillmentRetryService } from './fulfillment-retry.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { ReferralRewardEngineService } from '../referrals/services/referral-reward-engine.service';
 
 @Injectable()
 export class FulfillmentProcessorService {
@@ -14,6 +15,7 @@ export class FulfillmentProcessorService {
     private readonly telegramService: TelegramService,
     private readonly retryService: FulfillmentRetryService,
     private readonly realtime: RealtimeService,
+    private readonly referralRewardEngine: ReferralRewardEngineService,
   ) {}
 
   async processLog(log: FulfillmentLog): Promise<void> {
@@ -93,6 +95,11 @@ export class FulfillmentProcessorService {
     this.realtime.publishAdminStatsUpdated();
 
     await this.telegramService.checkAndAlertLowBalance();
+
+    // Trigger referral reward engine (non-blocking, idempotent)
+    this.referralRewardEngine.processCompletedOrder(log.orderId).catch((err) =>
+      this.logger.error(`Referral reward engine error: ${(err as Error).message}`),
+    );
   }
 
   private async handleFailure(

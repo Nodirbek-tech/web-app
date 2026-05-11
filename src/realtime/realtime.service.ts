@@ -121,6 +121,76 @@ export class RealtimeService {
     });
   }
 
+  publishReferralInviteTracked(params: {
+    inviterTelegramId: string;
+    invitedTelegramId: string;
+    referralCode: string;
+  }): void {
+    this.emit({
+      id: randomUUID(),
+      type: RealtimeEventType.REFERRAL_INVITE_TRACKED,
+      scope: 'USER',
+      telegramId: params.inviterTelegramId,
+      payload: params,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  publishReferralRewardIssued(params: {
+    inviterTelegramId: string;
+    rewardStars: number;
+    totalEarnedStars: number;
+    orderId: string;
+  }): void {
+    this.emit({
+      id: randomUUID(),
+      type: RealtimeEventType.REFERRAL_REWARD_ISSUED,
+      scope: 'USER',
+      telegramId: params.inviterTelegramId,
+      payload: params,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  publishAdminReferralRewardIssued(params: {
+    inviterTelegramId: string;
+    invitedTelegramId: string;
+    rewardStars: number;
+    orderId: string;
+  }): void {
+    this.emit({
+      id: randomUUID(),
+      type: RealtimeEventType.ADMIN_REFERRAL_REWARD_ISSUED,
+      scope: 'ADMIN',
+      payload: params,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  publishAdminReferralFraudFlagged(params: {
+    severity: string;
+    reason: string;
+    inviterTelegramId?: string;
+  }): void {
+    this.emit({
+      id: randomUUID(),
+      type: RealtimeEventType.ADMIN_REFERRAL_FRAUD_FLAGGED,
+      scope: 'ADMIN',
+      payload: params,
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  publishAdminReferralStatsUpdated(): void {
+    this.emit({
+      id: randomUUID(),
+      type: RealtimeEventType.ADMIN_REFERRAL_STATS_UPDATED,
+      scope: 'ADMIN',
+      payload: { updatedAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
+  }
+
   private emit(event: RealtimeEvent): void {
     try {
       this.bus.emit(event);

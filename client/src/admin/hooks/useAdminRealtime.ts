@@ -92,6 +92,12 @@ function showAdminToast(event: RealtimeEvent): void {
       }
       break
     }
+    case RealtimeEventType.ADMIN_REFERRAL_REWARD_ISSUED:
+      toast.success(`Referral reward: ${String(event.payload.rewardStars ?? '')} Stars → ${String(event.payload.inviterTelegramId ?? '')}`, { duration: 5_000 })
+      break
+    case RealtimeEventType.ADMIN_REFERRAL_FRAUD_FLAGGED:
+      toast.warning(`Referral fraud flag: ${String(event.payload.reason ?? '')}`, { duration: 8_000 })
+      break
     default:
       break
   }

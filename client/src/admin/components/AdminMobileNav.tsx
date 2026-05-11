@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { X, LayoutDashboard, ShoppingCart, CreditCard, Package, Star, Shield, AlertTriangle, LogOut, Zap } from 'lucide-react'
+import { X, LayoutDashboard, ShoppingCart, CreditCard, Package, Star, Shield, AlertTriangle, LogOut, Zap, Gift, Users, Trophy, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAdminAuthStore } from '../stores/admin-auth.store'
 import { toast } from 'sonner'
@@ -12,6 +12,12 @@ const NAV_ITEMS = [
   { to: '/admin/telegram/balance', label: 'Telegram Balance', icon: Star },
   { to: '/admin/providers', label: 'Providers', icon: Shield },
   { to: '/admin/failed-orders', label: 'Failed Orders', icon: AlertTriangle },
+  { to: '/admin/referrals', label: 'Referrals', icon: Gift },
+  { to: '/admin/referrals/relationships', label: 'Relationships', icon: Users },
+  { to: '/admin/referrals/rewards', label: 'Ref Rewards', icon: Star },
+  { to: '/admin/referrals/fraud', label: 'Fraud Flags', icon: AlertTriangle },
+  { to: '/admin/referrals/leaderboard', label: 'Leaderboard', icon: Trophy },
+  { to: '/admin/referrals/rules', label: 'Ref Rules', icon: Settings },
 ]
 
 interface AdminMobileNavProps {

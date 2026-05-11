@@ -106,6 +106,23 @@ async function main() {
     }
   }
 
+  const referralRules = [
+    { name: 'Stars 100+', productType: ProductType.TELEGRAM_STARS, minStarsAmount: 100, rewardStars: 5, rewardMode: 'FIXED', priority: 1 },
+    { name: 'Stars 500+', productType: ProductType.TELEGRAM_STARS, minStarsAmount: 500, rewardStars: 25, rewardMode: 'FIXED', priority: 2 },
+    { name: 'Stars 1000+', productType: ProductType.TELEGRAM_STARS, minStarsAmount: 1000, rewardStars: 50, rewardMode: 'FIXED', priority: 3 },
+    { name: 'Premium Any', productType: ProductType.TELEGRAM_PREMIUM, minStarsAmount: null, rewardStars: 15, rewardMode: 'FIXED', priority: 1 },
+  ] as const;
+
+  for (const rule of referralRules) {
+    const existing = await (prisma as any).referralRule.findFirst({ where: { name: rule.name } });
+    if (!existing) {
+      await (prisma as any).referralRule.create({ data: { ...rule, isActive: true } });
+      console.log(`Referral rule created: ${rule.name}`);
+    } else {
+      console.log(`Referral rule already exists: ${rule.name}`);
+    }
+  }
+
   console.log('Seed completed successfully.');
 }
 
