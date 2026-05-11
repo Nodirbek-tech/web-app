@@ -15,6 +15,7 @@ import {
   Users,
   Trophy,
   Settings,
+  Activity,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAdminAuthStore } from '../stores/admin-auth.store'
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { to: '/admin/referrals/fraud', label: 'Fraud Flags', icon: AlertTriangle },
   { to: '/admin/referrals/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/admin/referrals/rules', label: 'Ref Rules', icon: Settings },
+  { to: '/admin/delivery/health', label: 'Delivery Health', icon: Activity },
 ]
 
 interface AdminSidebarProps {

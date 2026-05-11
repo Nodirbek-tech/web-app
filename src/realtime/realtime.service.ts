@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { RealtimeEventBusService } from './realtime-event-bus.service';
-import { RealtimeEvent, RealtimeEventType } from './realtime.types';
+import { RealtimeEvent, RealtimeEventType, RealtimeScope } from './realtime.types';
 
 @Injectable()
 export class RealtimeService {
@@ -187,6 +187,64 @@ export class RealtimeService {
       type: RealtimeEventType.ADMIN_REFERRAL_STATS_UPDATED,
       scope: 'ADMIN',
       payload: { updatedAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  publishDeliveryStatusChanged(params: {
+    orderId: string;
+    orderNumber: string;
+    telegramId?: string;
+    deliveryAttemptId?: string;
+    status: string;
+    provider: string;
+    attemptNumber: number;
+    productType: string;
+    errorCode?: string;
+    retryable?: boolean;
+    isAdmin?: boolean;
+  }): void {
+    const statusMap: Record<string, RealtimeEventType> = {
+      QUEUED: RealtimeEventType.DELIVERY_QUEUED,
+      VALIDATING_RECIPIENT: RealtimeEventType.DELIVERY_VALIDATING,
+      DELIVERING: RealtimeEventType.DELIVERY_DELIVERING,
+      DELIVERY_PENDING_CONFIRMATION: RealtimeEventType.DELIVERY_PENDING_CONFIRMATION,
+      DELIVERED: RealtimeEventType.DELIVERY_DELIVERED,
+      FAILED_RETRYABLE: RealtimeEventType.DELIVERY_FAILED_RETRYABLE,
+      FAILED_FINAL: RealtimeEventType.DELIVERY_FAILED_FINAL,
+      RECONCILIATION_REQUIRED: RealtimeEventType.DELIVERY_RECONCILIATION_REQUIRED,
+      MANUAL_REVIEW_REQUIRED: RealtimeEventType.DELIVERY_MANUAL_REVIEW_REQUIRED,
+    };
+    const eventType = statusMap[params.status] ?? RealtimeEventType.DELIVERY_DELIVERING;
+    const scope: RealtimeScope = params.isAdmin ? 'ADMIN' : 'BOTH';
+
+    this.emit({
+      id: randomUUID(),
+      type: eventType,
+      scope,
+      orderNumber: params.orderNumber,
+      telegramId: params.telegramId,
+      payload: {
+        orderId: params.orderId,
+        orderNumber: params.orderNumber,
+        deliveryAttemptId: params.deliveryAttemptId,
+        status: params.status,
+        provider: params.provider,
+        attemptNumber: params.attemptNumber,
+        productType: params.productType,
+        errorCode: params.errorCode,
+        retryable: params.retryable,
+      },
+      createdAt: new Date().toISOString(),
+    });
+  }
+
+  publishProviderHealthChanged(params: { provider: string; healthy: boolean; error?: string }): void {
+    this.emit({
+      id: randomUUID(),
+      type: RealtimeEventType.PROVIDER_HEALTH_CHANGED,
+      scope: 'ADMIN',
+      payload: { ...params, changedAt: new Date().toISOString() },
       createdAt: new Date().toISOString(),
     });
   }

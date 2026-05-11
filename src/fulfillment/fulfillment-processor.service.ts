@@ -1,10 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { FulfillmentLog, FulfillmentType, OrderStatus } from '@prisma/client';
+import {
+  DeliveryActorType,
+  DeliveryEventType,
+  DeliveryProductType,
+  FulfillmentLog,
+  FulfillmentType,
+  OrderStatus,
+} from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { TelegramService } from '../telegram/telegram.service';
 import { FulfillmentRetryService } from './fulfillment-retry.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { ReferralRewardEngineService } from '../referrals/services/referral-reward-engine.service';
+import { DeliveryAttemptService } from '../telegram-delivery/services/delivery-attempt.service';
+import { DeliveryTimelineService } from '../telegram-delivery/services/delivery-timeline.service';
 
 @Injectable()
 export class FulfillmentProcessorService {
@@ -16,6 +25,8 @@ export class FulfillmentProcessorService {
     private readonly retryService: FulfillmentRetryService,
     private readonly realtime: RealtimeService,
     private readonly referralRewardEngine: ReferralRewardEngineService,
+    private readonly deliveryAttemptService: DeliveryAttemptService,
+    private readonly deliveryTimelineService: DeliveryTimelineService,
   ) {}
 
   async processLog(log: FulfillmentLog): Promise<void> {
@@ -24,7 +35,59 @@ export class FulfillmentProcessorService {
       data: { status: 'PROCESSING', startedAt: new Date() },
     });
 
+    // Create delivery attempt record for audit trail
+    const productType = log.type === FulfillmentType.TELEGRAM_STARS
+      ? DeliveryProductType.STARS
+      : DeliveryProductType.PREMIUM;
+    const idempotencyKey = `fulfillment_${log.id}_attempt_${log.attemptNumber}`;
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: log.orderId },
+      select: { orderNumber: true },
+    });
+
+    let deliveryAttempt: Awaited<ReturnType<DeliveryAttemptService['createAttempt']>> | null = null;
     try {
+      deliveryAttempt = await this.deliveryAttemptService.createAttempt({
+        orderId: log.orderId,
+        fulfillmentLogId: log.id,
+        provider: log.provider,
+        productType,
+        recipientTelegramId: log.telegramUserId ?? '',
+        quantity: log.quantity ?? undefined,
+        premiumMonths: log.premiumMonths ?? undefined,
+        attemptNumber: log.attemptNumber,
+        maxRetries: log.maxAttempts,
+        idempotencyKey,
+      });
+
+      await this.deliveryTimelineService.logEvent({
+        orderId: log.orderId,
+        deliveryAttemptId: deliveryAttempt.id,
+        type: DeliveryEventType.QUEUED,
+        message: `Delivery attempt ${log.attemptNumber} queued`,
+        metadata: { provider: log.provider, productType },
+        actorType: DeliveryActorType.SYSTEM,
+      });
+    } catch (err) {
+      // Delivery attempt tracking is non-critical — never block fulfillment
+      this.logger.warn(`Failed to create delivery attempt record: ${(err as Error).message}`);
+    }
+
+    const startedAt = Date.now();
+
+    try {
+      if (deliveryAttempt) {
+        await this.deliveryAttemptService.markDelivering(deliveryAttempt.id);
+        await this.deliveryTimelineService.logEvent({
+          orderId: log.orderId,
+          deliveryAttemptId: deliveryAttempt.id,
+          type: DeliveryEventType.DELIVERY_STARTED,
+          message: `Delivery started via ${log.provider}`,
+          actorType: DeliveryActorType.SYSTEM,
+        });
+      }
+
       const result =
         log.type === FulfillmentType.TELEGRAM_STARS
           ? await this.telegramService.sendStars({
@@ -36,15 +99,97 @@ export class FulfillmentProcessorService {
               premiumMonths: log.premiumMonths!,
             });
 
+      const durationMs = Date.now() - startedAt;
+
       if (result.success) {
         await this.handleSuccess(log, result.providerRequestId, result.providerResponseId, result.providerPayload);
+
+        if (deliveryAttempt) {
+          await this.deliveryAttemptService.markDelivered(
+            deliveryAttempt.id,
+            {
+              success: true,
+              provider: log.provider,
+              recipient: log.telegramUserId ?? '',
+              productType: productType === DeliveryProductType.STARS ? 'STARS' : 'PREMIUM',
+              externalDeliveryId: result.providerResponseId,
+              providerStatus: 'DELIVERED',
+              retryable: false,
+              deliveredAt: new Date(),
+            },
+            durationMs,
+          );
+          await this.deliveryTimelineService.logEvent({
+            orderId: log.orderId,
+            deliveryAttemptId: deliveryAttempt.id,
+            type: DeliveryEventType.DELIVERY_CONFIRMED,
+            message: `Delivery confirmed by ${log.provider}`,
+            metadata: { durationMs },
+            actorType: DeliveryActorType.PROVIDER,
+          });
+
+          if (order) {
+            this.realtime.publishDeliveryStatusChanged({
+              orderId: log.orderId,
+              orderNumber: order.orderNumber,
+              telegramId: log.telegramUserId ?? undefined,
+              deliveryAttemptId: deliveryAttempt.id,
+              status: 'DELIVERED',
+              provider: log.provider,
+              attemptNumber: log.attemptNumber,
+              productType: productType === DeliveryProductType.STARS ? 'STARS' : 'PREMIUM',
+            });
+          }
+        }
       } else {
-        // retryable comes from the provider response; false disables auto-retry regardless of attempt count
         await this.handleFailure(log, result.code, result.message, result.retryable);
+
+        if (deliveryAttempt) {
+          await this.deliveryAttemptService.markFailed(
+            deliveryAttempt.id,
+            {
+              success: false,
+              provider: log.provider,
+              recipient: log.telegramUserId ?? '',
+              productType: productType === DeliveryProductType.STARS ? 'STARS' : 'PREMIUM',
+              errorCode: result.code as any,
+              errorMessage: result.message,
+              retryable: result.retryable ?? false,
+            },
+            durationMs,
+          );
+          await this.deliveryTimelineService.logEvent({
+            orderId: log.orderId,
+            deliveryAttemptId: deliveryAttempt.id,
+            type: DeliveryEventType.DELIVERY_FAILED,
+            message: `Delivery failed: ${result.code ?? 'unknown'}`,
+            metadata: { errorCode: result.code, retryable: result.retryable, durationMs },
+            actorType: DeliveryActorType.PROVIDER,
+          });
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      const durationMs = Date.now() - startedAt;
       await this.handleFailure(log, 'UNEXPECTED_ERROR', message, true);
+
+      if (deliveryAttempt) {
+        try {
+          await this.deliveryAttemptService.markFailed(
+            deliveryAttempt.id,
+            {
+              success: false,
+              provider: log.provider,
+              recipient: log.telegramUserId ?? '',
+              productType: productType === DeliveryProductType.STARS ? 'STARS' : 'PREMIUM',
+              errorCode: 'UNEXPECTED_ERROR' as any,
+              errorMessage: message,
+              retryable: true,
+            },
+            durationMs,
+          );
+        } catch { /* non-critical */ }
+      }
     }
   }
 

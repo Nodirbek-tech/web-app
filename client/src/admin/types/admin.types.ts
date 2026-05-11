@@ -190,6 +190,109 @@ export interface AdminFulfillmentRetryResponse {
   fulfillmentLog: AdminFulfillment
 }
 
+// ─── Delivery Attempts ────────────────────────────────────────────────────────
+
+export type DeliveryAttemptStatus =
+  | 'QUEUED'
+  | 'VALIDATING_RECIPIENT'
+  | 'READY_FOR_DELIVERY'
+  | 'DELIVERING'
+  | 'DELIVERY_PENDING_CONFIRMATION'
+  | 'DELIVERED'
+  | 'FAILED_RETRYABLE'
+  | 'FAILED_FINAL'
+  | 'RECONCILIATION_REQUIRED'
+  | 'MANUAL_REVIEW_REQUIRED'
+  | 'CANCELLED'
+
+export interface AdminDeliveryAttempt {
+  id: string
+  orderId: string
+  fulfillmentLogId?: string | null
+  provider: string
+  productType: string
+  recipientTelegramId: string
+  recipientUsername?: string | null
+  quantity?: number | null
+  premiumMonths?: number | null
+  status: DeliveryAttemptStatus
+  attemptNumber: number
+  maxRetries: number
+  idempotencyKey: string
+  externalDeliveryId?: string | null
+  providerStatus?: string | null
+  errorCode?: string | null
+  errorMessage?: string | null
+  retryable: boolean
+  startedAt?: string | null
+  completedAt?: string | null
+  nextRetryAt?: string | null
+  durationMs?: number | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AdminDeliveryEvent {
+  id: string
+  orderId: string
+  deliveryAttemptId?: string | null
+  type: string
+  message: string
+  metadata?: Record<string, unknown> | null
+  actorType: string
+  actorId?: string | null
+  createdAt: string
+  deliveryAttempt?: Pick<AdminDeliveryAttempt, 'id' | 'provider' | 'productType' | 'status'> | null
+}
+
+export interface AdminFulfillmentDiagnostics {
+  order: {
+    id: string
+    orderNumber: string
+    status: string
+    failedReason?: string | null
+    createdAt: string
+    fulfilledAt?: string | null
+  }
+  fulfillmentLogs: AdminFulfillment[]
+  deliveryAttempts: AdminDeliveryAttempt[]
+  timeline: AdminDeliveryEvent[]
+}
+
+export interface AdminDeliveryHealth {
+  providerMode: string
+  realDeliveryEnabled: boolean
+  starsProvider: string
+  premiumProvider: string
+  starsProviderHealth?: {
+    healthy: boolean
+    latencyMs?: number | null
+    error?: string | null
+    checkedAt: string
+  } | null
+  premiumProviderHealth?: {
+    healthy: boolean
+    latencyMs?: number | null
+    error?: string | null
+    checkedAt: string
+  } | null
+  starsCapabilities?: {
+    canDeliver: boolean
+    maxPerDelivery?: number | null
+    rateLimitPerMinute: number
+  } | null
+  premiumCapabilities?: {
+    canDeliver: boolean
+    supportedMonths?: number[]
+    rateLimitPerMinute: number
+  } | null
+  rateLimitStatus?: {
+    starsProvider?: { count: number; limit: number; windowRemainingMs: number } | null
+    premiumProvider?: { count: number; limit: number; windowRemainingMs: number } | null
+  } | null
+  checkedAt: string
+}
+
 // ─── Telegram ─────────────────────────────────────────────────────────────────
 
 export interface AdminTelegramBalance {

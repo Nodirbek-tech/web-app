@@ -11,4 +11,11 @@ export default registerAs('telegram', () => ({
   mockStarsBalance: parseInt(process.env.TELEGRAM_MOCK_STARS_BALANCE ?? '10000', 10),
   lowBalanceThreshold: parseInt(process.env.TELEGRAM_LOW_BALANCE_THRESHOLD ?? '1000', 10),
   mockForceFailure: process.env.TELEGRAM_MOCK_FORCE_FAILURE === 'true',
+  // Phase 12 delivery config
+  realDeliveryEnabled: process.env.TELEGRAM_REAL_DELIVERY_ENABLED === 'true',
+  starsProvider: process.env.TELEGRAM_STARS_PROVIDER ?? '',
+  premiumProvider: process.env.TELEGRAM_PREMIUM_PROVIDER ?? '',
+  deliveryTimeoutMs: parseInt(process.env.TELEGRAM_DELIVERY_TIMEOUT_MS ?? '30000', 10),
+  deliveryMaxRetries: parseInt(process.env.TELEGRAM_DELIVERY_MAX_RETRIES ?? '5', 10),
+  deliveryRateLimitPerMinute: parseInt(process.env.TELEGRAM_RATE_LIMIT_PER_MINUTE ?? '30', 10),
 }));

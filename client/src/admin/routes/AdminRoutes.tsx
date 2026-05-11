@@ -18,6 +18,8 @@ import { AdminReferralRewardsPage } from '@/features/admin/referrals/pages/Admin
 import { AdminReferralFraudPage } from '@/features/admin/referrals/pages/AdminReferralFraudPage'
 import { AdminReferralLeaderboardPage } from '@/features/admin/referrals/pages/AdminReferralLeaderboardPage'
 import { AdminReferralRulesPage } from '@/features/admin/referrals/pages/AdminReferralRulesPage'
+import { AdminFulfillmentDiagnosticsPage } from '../pages/AdminFulfillmentDiagnosticsPage'
+import { AdminDeliveryHealthPage } from '../pages/AdminDeliveryHealthPage'
 
 export function AdminRoutes() {
   return (
@@ -44,6 +46,9 @@ export function AdminRoutes() {
           <Route path="referrals/fraud" element={<AdminReferralFraudPage />} />
           <Route path="referrals/leaderboard" element={<AdminReferralLeaderboardPage />} />
           <Route path="referrals/rules" element={<AdminReferralRulesPage />} />
+          {/* Delivery */}
+          <Route path="fulfillments/:orderId/diagnostics" element={<AdminFulfillmentDiagnosticsPage />} />
+          <Route path="delivery/health" element={<AdminDeliveryHealthPage />} />
         </Route>
       </Route>
 

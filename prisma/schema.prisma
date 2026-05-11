@@ -209,10 +209,12 @@ model Order {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
-  user            User             @relation(fields: [userId], references: [id])
-  product         Product          @relation(fields: [productId], references: [id])
-  transactions    Transaction[]
-  fulfillmentLogs FulfillmentLog[]
+  user             User              @relation(fields: [userId], references: [id])
+  product          Product           @relation(fields: [productId], references: [id])
+  transactions     Transaction[]
+  fulfillmentLogs  FulfillmentLog[]
+  deliveryAttempts DeliveryAttempt[]
+  deliveryEvents   DeliveryEvent[]
 
   @@index([userId])
   @@index([status])
@@ -453,5 +455,114 @@ model ReferralFraudFlag {
 
   @@index([severity])
   @@index([status])
+  @@index([createdAt])
+}
+
+// ─── Delivery Enums ───────────────────────────────────────────────────────────
+
+enum DeliveryProductType {
+  STARS
+  PREMIUM
+}
+
+enum DeliveryAttemptStatus {
+  QUEUED
+  VALIDATING_RECIPIENT
+  READY_FOR_DELIVERY
+  DELIVERING
+  DELIVERY_PENDING_CONFIRMATION
+  DELIVERED
+  FAILED_RETRYABLE
+  FAILED_FINAL
+  RECONCILIATION_REQUIRED
+  MANUAL_REVIEW_REQUIRED
+  CANCELLED
+}
+
+enum DeliveryEventType {
+  QUEUED
+  RECIPIENT_VALIDATION_STARTED
+  RECIPIENT_VALIDATED
+  RECIPIENT_VALIDATION_FAILED
+  DELIVERY_STARTED
+  PROVIDER_ACCEPTED
+  DELIVERY_CONFIRMED
+  DELIVERY_TIMEOUT
+  DELIVERY_FAILED
+  RETRY_SCHEDULED
+  RETRY_STARTED
+  MAX_RETRIES_EXCEEDED
+  RECONCILIATION_STARTED
+  RECONCILIATION_COMPLETED
+  MANUAL_REVIEW_REQUESTED
+  ADMIN_REQUEUED
+  ADMIN_RETRIED
+}
+
+enum DeliveryActorType {
+  SYSTEM
+  ADMIN
+  PROVIDER
+  USER
+}
+
+// ─── Delivery Models ──────────────────────────────────────────────────────────
+
+model DeliveryAttempt {
+  id                    String                @id @default(cuid())
+  orderId               String
+  fulfillmentLogId      String?
+  provider              String
+  productType           DeliveryProductType
+  recipientTelegramId   String
+  recipientUsername     String?
+  quantity              Int?
+  premiumMonths         Int?
+  status                DeliveryAttemptStatus @default(QUEUED)
+  attemptNumber         Int                   @default(1)
+  maxRetries            Int                   @default(5)
+  idempotencyKey        String                @unique
+  externalDeliveryId    String?
+  providerStatus        String?
+  errorCode             String?
+  errorMessage          String?
+  retryable             Boolean               @default(false)
+  startedAt             DateTime?
+  completedAt           DateTime?
+  nextRetryAt           DateTime?
+  durationMs            Int?
+  rawSafeMetadata       Json?
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+
+  order          Order           @relation(fields: [orderId], references: [id])
+  deliveryEvents DeliveryEvent[]
+
+  @@index([orderId])
+  @@index([status])
+  @@index([provider])
+  @@index([idempotencyKey])
+  @@index([externalDeliveryId])
+  @@index([nextRetryAt])
+  @@index([createdAt])
+}
+
+model DeliveryEvent {
+  id                String            @id @default(cuid())
+  orderId           String
+  deliveryAttemptId String?
+  type              DeliveryEventType
+  message           String
+  metadata          Json?
+  actorType         DeliveryActorType @default(SYSTEM)
+  actorId           String?
+  createdAt         DateTime          @default(now())
+
+  order           Order            @relation(fields: [orderId], references: [id])
+  deliveryAttempt DeliveryAttempt? @relation(fields: [deliveryAttemptId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([deliveryAttemptId])
+  @@index([type])
   @@index([createdAt])
 }

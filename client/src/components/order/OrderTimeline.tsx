@@ -27,13 +27,31 @@ const STATUS_ORDER: Record<string, number> = {
   REFUNDED: -1,
 }
 
+export type DeliveryStage =
+  | 'QUEUED'
+  | 'VALIDATING_RECIPIENT'
+  | 'DELIVERING'
+  | 'DELIVERY_PENDING_CONFIRMATION'
+  | 'DELIVERED'
+  | 'FAILED'
+
+const DELIVERY_STAGE_LABEL: Record<DeliveryStage, string> = {
+  QUEUED: 'Queued for delivery',
+  VALIDATING_RECIPIENT: 'Validating recipient',
+  DELIVERING: 'Sending to Telegram',
+  DELIVERY_PENDING_CONFIRMATION: 'Awaiting confirmation',
+  DELIVERED: 'Delivery confirmed',
+  FAILED: 'Delivery failed',
+}
+
 interface OrderTimelineProps {
   status: OrderStatus
   createdAt: string
   updatedAt: string
+  deliveryStage?: DeliveryStage
 }
 
-export function OrderTimeline({ status, createdAt, updatedAt }: OrderTimelineProps) {
+export function OrderTimeline({ status, createdAt, updatedAt, deliveryStage }: OrderTimelineProps) {
   const currentStep = STATUS_ORDER[status] ?? 0
   const isFailed = ['FAILED', 'CANCELLED', 'REFUNDED'].includes(status)
 
@@ -110,10 +128,15 @@ export function OrderTimeline({ status, createdAt, updatedAt }: OrderTimelinePro
                     isDone || isCurrent ? 'text-zinc-400' : 'text-zinc-700',
                   )}
                 >
-                  {isCurrent && status !== step.status ? step.description : step.description}
+                  {step.description}
                   {isDone && i === 0 ? ` · ${formatDateTime(createdAt)}` : ''}
                   {isDone && i === TIMELINE_STEPS.length - 1 ? ` · ${formatDateTime(updatedAt)}` : ''}
                 </p>
+                {isCurrent && step.status === 'FULFILLING' && deliveryStage && (
+                  <p className="text-[11px] mt-1 text-primary font-medium">
+                    {DELIVERY_STAGE_LABEL[deliveryStage]}
+                  </p>
+                )}
               </div>
             </div>
           )

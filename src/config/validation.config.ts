@@ -92,6 +92,31 @@ class EnvironmentVariables {
   @IsOptional()
   @IsString()
   PAYMENT_SESSION_TTL_MINUTES?: string;
+
+  // Phase 12: delivery config
+  @IsOptional()
+  @IsString()
+  TELEGRAM_REAL_DELIVERY_ENABLED?: string;
+
+  @IsOptional()
+  @IsString()
+  TELEGRAM_STARS_PROVIDER?: string;
+
+  @IsOptional()
+  @IsString()
+  TELEGRAM_PREMIUM_PROVIDER?: string;
+
+  @IsOptional()
+  @IsString()
+  TELEGRAM_DELIVERY_TIMEOUT_MS?: string;
+
+  @IsOptional()
+  @IsString()
+  TELEGRAM_DELIVERY_MAX_RETRIES?: string;
+
+  @IsOptional()
+  @IsString()
+  TELEGRAM_RATE_LIMIT_PER_MINUTE?: string;
 }
 
 export function validateConfig(config: Record<string, unknown>) {
