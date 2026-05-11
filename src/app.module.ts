@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule as PinoLoggerModule } from 'nestjs-pino';
 
@@ -29,6 +30,7 @@ import { THROTTLE_LIMIT, THROTTLE_TTL } from './common/constants/app.constants';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       load: [appConfig, databaseConfig, jwtConfig, telegramConfig, paymentConfig],

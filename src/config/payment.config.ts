@@ -2,6 +2,7 @@ import { registerAs } from '@nestjs/config';
 
 export default registerAs('payment', () => ({
   providerMode: process.env.PAYMENT_PROVIDER_MODE || 'mock',
+  sessionTtlMinutes: parseInt(process.env.PAYMENT_SESSION_TTL_MINUTES || '30', 10),
   payme: {
     merchantId: process.env.PAYME_MERCHANT_ID || '',
     secretKey: process.env.PAYME_SECRET_KEY || '',

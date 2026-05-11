@@ -8,6 +8,19 @@ import type {
   PaginatedResponse,
 } from '../types/admin.types'
 
+export interface ReconciliationSummary {
+  provider: string
+  from: string
+  to: string
+  totalTransactions: number
+  successCount: number
+  failedCount: number
+  cancelledCount: number
+  expiredCount: number
+  pendingCount: number
+  totalAmountUzs: number
+}
+
 export const adminPaymentsApi = {
   getAll: async (query: AdminPaymentsQuery = {}): Promise<PaginatedResponse<AdminPayment>> => {
     const res = await adminHttpClient.get('/admin/payments', { params: query })
@@ -30,6 +43,17 @@ export const adminPaymentsApi = {
 
   getProvidersHealth: async (): Promise<AdminProvidersHealth> => {
     const res = await adminHttpClient.get<AdminProvidersHealth>('/admin/payments/providers/health')
+    return res.data
+  },
+
+  getReconciliation: async (
+    provider: string,
+    fromDate?: string,
+    toDate?: string,
+  ): Promise<ReconciliationSummary> => {
+    const res = await adminHttpClient.get<ReconciliationSummary>('/admin/payments/reconciliation', {
+      params: { provider, ...(fromDate ? { fromDate } : {}), ...(toDate ? { toDate } : {}) },
+    })
     return res.data
   },
 }

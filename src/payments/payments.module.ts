@@ -23,6 +23,7 @@ import { PaymentIdempotencyService } from './services/payment-idempotency.servic
 import { PaymentWebhookService } from './services/payment-webhook.service';
 import { PaymentProviderHealthService } from './services/payment-provider-health.service';
 import { PaymentReconciliationService } from './services/payment-reconciliation.service';
+import { PaymentExpirationService } from './services/payment-expiration.service';
 
 @Module({
   imports: [FulfillmentModule],
@@ -54,6 +55,7 @@ import { PaymentReconciliationService } from './services/payment-reconciliation.
     PaymentWebhookService,
     PaymentProviderHealthService,
     PaymentReconciliationService,
+    PaymentExpirationService,
     // Admin
     AdminPaymentsService,
   ],

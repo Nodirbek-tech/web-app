@@ -1,7 +1,7 @@
-import { CheckCircle2, Star, UserPlus, AlertTriangle, Clock } from 'lucide-react'
+import { CheckCircle2, Star, UserPlus, AlertTriangle, Clock, type LucideIcon } from 'lucide-react'
 import type { ReferralEvent } from '../api/referrals.api'
 
-const EVENT_CONFIG: Record<string, { icon: React.ComponentType<{ size?: number; className?: string }>; color: string; label: string }> = {
+const EVENT_CONFIG: Record<string, { icon: LucideIcon; color: string; label: string }> = {
   RELATIONSHIP_CREATED: { icon: UserPlus, color: 'text-blue-400', label: 'New invite' },
   ORDER_COMPLETED: { icon: CheckCircle2, color: 'text-emerald-400', label: 'Order completed' },
   REWARD_ISSUED: { icon: Star, color: 'text-amber-400', label: 'Reward earned' },

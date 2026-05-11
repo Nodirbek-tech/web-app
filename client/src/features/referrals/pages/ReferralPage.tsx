@@ -16,8 +16,8 @@ export function ReferralPage() {
   const { user } = useAppStore()
   const { stats, loading, error, fetchStats } = useReferralStore()
 
-  const load = useCallback(() => {
-    if (user) fetchStats(String(user.id))
+  const load = useCallback(async () => {
+    if (user) await fetchStats(String(user.id))
   }, [user, fetchStats])
 
   useEffect(() => { load() }, [load])

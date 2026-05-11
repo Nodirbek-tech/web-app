@@ -61,7 +61,7 @@ export function fmtUserName(user: {
   firstName?: string | null
   lastName?: string | null
   username?: string | null
-  telegramId?: string
+  telegramId?: string | null
 } | null | undefined): string {
   if (!user) return '—'
   const name = [user.firstName, user.lastName].filter(Boolean).join(' ')

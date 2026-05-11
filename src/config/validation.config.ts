@@ -88,6 +88,10 @@ class EnvironmentVariables {
   @IsOptional()
   @IsString()
   CLICK_SECRET_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  PAYMENT_SESSION_TTL_MINUTES?: string;
 }
 
 export function validateConfig(config: Record<string, unknown>) {

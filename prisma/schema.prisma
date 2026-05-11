@@ -238,6 +238,7 @@ model Transaction {
   metadata              Json?
   paidAt                DateTime?
   failedAt              DateTime?
+  expiresAt             DateTime?
   failureReason         String?
   rawProviderPayload    Json?
   createdAt             DateTime          @default(now())
@@ -250,6 +251,7 @@ model Transaction {
   @@index([status])
   @@index([providerTransactionId])
   @@index([providerPaymentId])
+  @@index([expiresAt])
 }
 
 model WebhookLog {
