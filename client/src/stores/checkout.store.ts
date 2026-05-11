@@ -4,6 +4,8 @@ import { paymentsApi } from '@/api/payments.api'
 import { generateIdempotencyKey } from '@/lib/utils'
 import type { Order, PaymentProvider, PaymentSession, Product } from '@/types'
 
+const DEFAULT_PROVIDER: PaymentProvider = import.meta.env.DEV ? 'MOCK' : 'PAYME'
+
 interface CheckoutStore {
   product: Product | null
   provider: PaymentProvider
@@ -24,7 +26,7 @@ interface CheckoutStore {
 
 export const useCheckoutStore = create<CheckoutStore>((set, get) => ({
   product: null,
-  provider: 'PAYME',
+  provider: DEFAULT_PROVIDER,
   order: null,
   session: null,
   loading: false,
@@ -55,6 +57,15 @@ export const useCheckoutStore = create<CheckoutStore>((set, get) => ({
         provider,
       })
 
+      if (provider === 'MOCK') {
+        await paymentsApi.mockWebhook({
+          providerTransactionId: session.providerTransactionId,
+          status: 'SUCCESS',
+          amountUzs: session.amountUzs,
+          signature: 'mock_valid_signature',
+        })
+      }
+
       set({ order, session, loading: false })
       return { orderNumber: order.orderNumber, paymentUrl: session.paymentUrl }
     } catch (e: unknown) {
@@ -65,5 +76,5 @@ export const useCheckoutStore = create<CheckoutStore>((set, get) => ({
   },
 
   reset: () =>
-    set({ product: null, provider: 'PAYME', order: null, session: null, loading: false, error: null }),
+    set({ product: null, provider: DEFAULT_PROVIDER, order: null, session: null, loading: false, error: null }),
 }))

@@ -54,8 +54,7 @@ export function CheckoutPage() {
         username: user.username,
       })
 
-      // Open payment URL, then navigate to order status
-      if (paymentUrl) {
+      if (paymentUrl && provider !== 'MOCK') {
         tg.openLink(paymentUrl)
       }
       navigate(`/order/${orderNumber}`, { replace: true })
@@ -118,7 +117,9 @@ export function CheckoutPage() {
         </button>
 
         <p className="text-xs text-zinc-600 text-center leading-relaxed">
-          You will be redirected to the payment provider. Return here after completing the payment.
+          {provider === 'MOCK'
+            ? 'Test payment — processes instantly with no redirect.'
+            : 'You will be redirected to the payment provider. Return here after completing the payment.'}
         </p>
       </div>
     </div>

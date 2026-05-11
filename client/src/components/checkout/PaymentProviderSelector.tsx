@@ -7,30 +7,30 @@ interface Provider {
   name: string
   description: string
   logo: string
-  available: boolean
+  devOnly: boolean
 }
 
 const PROVIDERS: Provider[] = [
-  {
-    id: 'PAYME',
-    name: 'Payme',
-    description: 'Pay via Payme wallet',
-    logo: '💳',
-    available: true,
-  },
-  {
-    id: 'CLICK',
-    name: 'Click',
-    description: 'Pay via Click app',
-    logo: '⚡',
-    available: true,
-  },
   {
     id: 'MOCK',
     name: 'Test Pay',
     description: 'Development only',
     logo: '🧪',
-    available: import.meta.env.VITE_APP_ENV === 'development',
+    devOnly: false,
+  },
+  {
+    id: 'PAYME',
+    name: 'Payme',
+    description: import.meta.env.DEV ? 'Merchant not configured' : 'Pay via Payme wallet',
+    logo: '💳',
+    devOnly: false,
+  },
+  {
+    id: 'CLICK',
+    name: 'Click',
+    description: import.meta.env.DEV ? 'Merchant not configured' : 'Pay via Click app',
+    logo: '⚡',
+    devOnly: false,
   },
 ]
 
@@ -40,7 +40,7 @@ interface PaymentProviderSelectorProps {
 }
 
 export function PaymentProviderSelector({ value, onChange }: PaymentProviderSelectorProps) {
-  const available = PROVIDERS.filter((p) => p.available)
+  const isDev = import.meta.env.DEV
 
   return (
     <div className="space-y-2">
@@ -48,18 +48,24 @@ export function PaymentProviderSelector({ value, onChange }: PaymentProviderSele
         Payment Method
       </p>
       <div className="space-y-2">
-        {available.map((provider) => {
-          const isSelected = value === provider.id
+        {PROVIDERS.map((provider) => {
+          const isDisabled = isDev && provider.id !== 'MOCK'
+          const isSelected = value === provider.id && !isDisabled
+
           return (
             <button
               key={provider.id}
+              disabled={isDisabled}
               onClick={() => {
+                if (isDisabled) return
                 haptic.select()
                 onChange(provider.id)
               }}
               className={cn(
                 'w-full flex items-center gap-3 p-4 rounded-2xl border transition-all active:scale-[0.98]',
-                isSelected
+                isDisabled
+                  ? 'border-zinc-800 bg-zinc-900/50 opacity-40 cursor-not-allowed'
+                  : isSelected
                   ? 'border-primary bg-primary/10'
                   : 'border-zinc-800 bg-zinc-900',
               )}
