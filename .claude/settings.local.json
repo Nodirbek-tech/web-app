@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(Start-Sleep -Seconds 12; try { $r = Invoke-WebRequest \"http://localhost:4000/api/v1/health\" -UseBasicParsing -TimeoutSec 5; \"HEALTH: $\\($r.StatusCode\\)\" } catch { \"NOT UP YET: $_\" })"
+    ]
+  }
+}

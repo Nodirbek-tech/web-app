@@ -1,0 +1,291 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum AdminRole {
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum ProductType {
+  TELEGRAM_STARS
+  TELEGRAM_PREMIUM
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  FULFILLING
+  COMPLETED
+  FAILED
+  REFUND_REQUIRED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  MOCK
+  PAYME
+  CLICK
+  UZUM
+  MANUAL
+}
+
+enum TransactionStatus {
+  PENDING
+  INITIATED
+  SUCCESS
+  FAILED
+  CANCELLED
+  REFUNDED
+  EXPIRED
+}
+
+enum WebhookVerificationStatus {
+  VERIFIED
+  FAILED
+  SKIPPED
+}
+
+enum WebhookProcessingStatus {
+  RECEIVED
+  PROCESSED
+  DUPLICATE
+  FAILED
+  REJECTED
+}
+
+enum FulfillmentStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  RETRYING
+}
+
+enum FulfillmentType {
+  TELEGRAM_STARS
+  TELEGRAM_PREMIUM
+}
+
+model User {
+  id         String   @id @default(cuid())
+  telegramId String?  @unique
+  firstName  String?
+  lastName   String?
+  username   String?
+  phone      String?
+  role       UserRole @default(USER)
+  isBlocked  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  orders    Order[]
+  referrals Referral[] @relation("ReferrerRelation")
+  referred  Referral[] @relation("ReferredUserRelation")
+
+  @@index([telegramId])
+}
+
+model AdminUser {
+  id          String    @id @default(cuid())
+  email       String    @unique
+  passwordHash String
+  fullName    String?
+  role        AdminRole @default(ADMIN)
+  isActive    Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id             String      @id @default(cuid())
+  type           ProductType
+  title          String
+  description    String?
+  amount         Int?
+  durationMonths Int?
+  priceUzs       Int
+  currency       String      @default("UZS")
+  isActive       Boolean     @default(true)
+  sortOrder      Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  orders Order[]
+
+  @@index([isActive, sortOrder])
+}
+
+model Order {
+  id                    String      @id @default(cuid())
+  orderNumber           String      @unique
+  userId                String
+  productId             String
+  status                OrderStatus @default(PENDING_PAYMENT)
+  quantity              Int         @default(1)
+  totalAmountUzs        Int
+  currency              String      @default("UZS")
+  provider              String?
+  providerTransactionId String?
+  idempotencyKey        String?     @unique
+  paidAt                DateTime?
+  fulfilledAt           DateTime?
+  failedReason          String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  user            User             @relation(fields: [userId], references: [id])
+  product         Product          @relation(fields: [productId], references: [id])
+  transactions    Transaction[]
+  fulfillmentLogs FulfillmentLog[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([orderNumber])
+  @@index([providerTransactionId])
+  @@index([createdAt])
+}
+
+model Transaction {
+  id                    String            @id @default(cuid())
+  orderId               String
+  provider              PaymentProvider
+  status                TransactionStatus @default(PENDING)
+  amountUzs             Int
+  currency              String            @default("UZS")
+  providerTransactionId String?
+  providerPaymentId     String?
+  providerRawStatus     String?
+  paymentSessionId      String?
+  paymentUrl            String?
+  idempotencyKey        String?           @unique
+  retryCount            Int               @default(0)
+  metadata              Json?
+  paidAt                DateTime?
+  failedAt              DateTime?
+  failureReason         String?
+  rawProviderPayload    Json?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@index([provider])
+  @@index([status])
+  @@index([providerTransactionId])
+  @@index([providerPaymentId])
+}
+
+model Referral {
+  id             String   @id @default(cuid())
+  referrerId     String
+  referredUserId String
+  rewardStars    Int      @default(0)
+  isRewarded     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  referrer     User @relation("ReferrerRelation", fields: [referrerId], references: [id])
+  referredUser User @relation("ReferredUserRelation", fields: [referredUserId], references: [id])
+}
+
+model WebhookLog {
+  id                    String                    @id @default(cuid())
+  provider              String
+  eventType             String?
+  providerTransactionId String?
+  orderNumber           String?
+  orderId               String?
+  transactionId         String?
+  ipAddress             String?
+  headers               Json?
+  payload               Json
+  signature             String?
+  verificationStatus    WebhookVerificationStatus @default(SKIPPED)
+  processingStatus      WebhookProcessingStatus   @default(RECEIVED)
+  errorMessage          String?
+  idempotencyKey        String?                   @unique
+  isVerified            Boolean                   @default(false)
+  processed             Boolean                   @default(false)
+  receivedAt            DateTime                  @default(now())
+  processedAt           DateTime?
+  createdAt             DateTime                  @default(now())
+
+  @@index([provider])
+  @@index([providerTransactionId])
+  @@index([orderId])
+  @@index([transactionId])
+  @@index([processed])
+  @@index([createdAt])
+}
+
+model FulfillmentLog {
+  id                 String            @id @default(cuid())
+  orderId            String
+  type               FulfillmentType
+  status             FulfillmentStatus @default(PENDING)
+  telegramUserId     String?
+  quantity           Int?
+  premiumMonths      Int?
+  attemptNumber      Int               @default(1)
+  maxAttempts        Int               @default(3)
+  provider           String            @default("MOCK")
+  providerRequestId  String?
+  providerResponseId String?
+  providerPayload    Json?
+  errorCode          String?
+  errorMessage       String?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  failedAt           DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@index([orderId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model BalanceLog {
+  id            String   @id @default(cuid())
+  provider      String   @default("MOCK")
+  balanceBefore Int?
+  balanceAfter  Int
+  changeAmount  Int
+  reason        String
+  threshold     Int?
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  @@index([provider])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String
+  title     String
+  message   String
+  metadata  Json?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([type])
+  @@index([isRead])
+  @@index([createdAt])
+}
