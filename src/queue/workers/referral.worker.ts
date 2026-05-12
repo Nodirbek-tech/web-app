@@ -4,6 +4,7 @@ import { Worker } from 'bullmq';
 import type { Job } from 'bullmq';
 import { QUEUE_NAMES, REFERRAL_JOB_NAMES } from '../queue.constants';
 import { ReferralRewardEngineService } from '../../referrals/services/referral-reward-engine.service';
+import { DlqService } from '../dlq.service';
 import type { RedisConfig } from '../../config/redis.config';
 import type { ReferralRewardJobPayload } from '../producers/referral-queue.producer';
 
@@ -15,6 +16,7 @@ export class ReferralWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly configService: ConfigService,
     private readonly referralRewardEngine: ReferralRewardEngineService,
+    private readonly dlqService: DlqService,
   ) {}
 
   onModuleInit(): void {
@@ -48,6 +50,30 @@ export class ReferralWorker implements OnModuleInit, OnModuleDestroy {
         this.logger.error(
           `Referral job failed: jobId=${job?.id} orderId=${(job?.data as ReferralRewardJobPayload)?.orderId} err=${err.message}`,
         );
+
+        if (!job) return;
+        const maxAttempts = (job.opts as any)?.attempts ?? 1;
+        if (job.attemptsMade >= maxAttempts) {
+          this.dlqService
+            .captureFailedJob({
+              originalQueueName: 'referrals',
+              originalJobId: String(job.id ?? ''),
+              originalJobName: job.name,
+              originalJobData: (job.data ?? {}) as Record<string, unknown>,
+              failedReason: err.message,
+              stacktrace: Array.isArray((job as any).stacktrace)
+                ? (job as any).stacktrace
+                : [err.stack ?? err.message],
+              attemptsMade: job.attemptsMade,
+              maxAttempts,
+              failedAt: new Date().toISOString(),
+            })
+            .catch((dlqErr: unknown) => {
+              this.logger.error(
+                `[DLQ] Failed to capture referral job ${job.id}: ${(dlqErr as Error).message}`,
+              );
+            });
+        }
       });
 
       this.worker.on('error', (err: Error) => {

@@ -16,6 +16,7 @@ import {
   QUEUE_REFERRALS_TOKEN,
   QUEUE_PAYMENTS_TOKEN,
   QUEUE_RECONCILIATION_TOKEN,
+  QUEUE_DLQ_TOKEN,
 } from './queue.constants';
 import type { RedisConfig } from '../config/redis.config';
 
@@ -65,6 +66,8 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     private readonly paymentsQueue: Queue,
     @Inject(QUEUE_RECONCILIATION_TOKEN)
     private readonly reconciliationQueue: Queue,
+    @Inject(QUEUE_DLQ_TOKEN)
+    private readonly dlqQueue: Queue,
     private readonly configService: ConfigService,
   ) {}
 
@@ -87,6 +90,9 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     (this.reconciliationQueue as any).on?.('error', (err: Error) => {
       this.logger.debug(`Reconciliation queue error: ${err.message}`);
     });
+    (this.dlqQueue as any).on?.('error', (err: Error) => {
+      this.logger.debug(`DLQ queue error: ${err.message}`);
+    });
   }
 
   async onModuleDestroy() {
@@ -95,6 +101,7 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     try { await this.referralQueue.close(); } catch { /* ignore */ }
     try { await this.paymentsQueue.close(); } catch { /* ignore */ }
     try { await this.reconciliationQueue.close(); } catch { /* ignore */ }
+    try { await this.dlqQueue.close(); } catch { /* ignore */ }
     try { await this.redisClient.quit(); } catch { /* ignore */ }
   }
 
@@ -106,6 +113,7 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
       referralStatus,
       paymentsStatus,
       reconciliationStatus,
+      dlqStatus,
     ] = await Promise.all([
       this.checkRedis(),
       this.checkQueue(QUEUE_NAMES.DEMO, this.demoQueue),
@@ -113,6 +121,7 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
       this.checkQueue(QUEUE_NAMES.REFERRAL, this.referralQueue),
       this.checkQueue(QUEUE_NAMES.PAYMENT, this.paymentsQueue),
       this.checkQueue(QUEUE_NAMES.RECONCILIATION, this.reconciliationQueue),
+      this.checkQueue(QUEUE_NAMES.DLQ, this.dlqQueue),
     ]);
 
     return {
@@ -123,6 +132,7 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
         referralStatus,
         paymentsStatus,
         reconciliationStatus,
+        dlqStatus,
       ],
       timestamp: new Date().toISOString(),
     };

@@ -25,8 +25,8 @@ import {
   type QueueJobsQuery,
 } from './queue-job.service';
 
-const VALID_QUEUES = new Set<string>(['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation', 'all']);
-const VALID_SPECIFIC_QUEUES = new Set<string>(['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation']);
+const VALID_QUEUES = new Set<string>(['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation', 'dlq', 'all']);
+const VALID_SPECIFIC_QUEUES = new Set<string>(['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation', 'dlq']);
 const VALID_STATUSES = new Set<string>([
   'waiting',
   'active',
@@ -47,7 +47,7 @@ export class QueueJobsController {
 
   @Get('jobs')
   @ApiOperation({ summary: 'List BullMQ jobs with queue/status filtering and pagination' })
-  @ApiQuery({ name: 'queue', required: false, enum: ['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation', 'all'] })
+  @ApiQuery({ name: 'queue', required: false, enum: ['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation', 'dlq', 'all'] })
   @ApiQuery({ name: 'status', required: false, enum: ['waiting', 'active', 'completed', 'failed', 'delayed', 'paused', 'all'] })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
@@ -87,7 +87,7 @@ export class QueueJobsController {
 
   @Get('jobs/:queue/:jobId')
   @ApiOperation({ summary: 'Get detailed info for a specific job' })
-  @ApiParam({ name: 'queue', enum: ['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation'] })
+  @ApiParam({ name: 'queue', enum: ['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation', 'dlq'] })
   @ApiParam({ name: 'jobId', type: String })
   @ApiResponse({ status: 200, description: 'Job detail' })
   @ApiResponse({ status: 400, description: 'Invalid queue name' })
@@ -106,7 +106,7 @@ export class QueueJobsController {
 
   @Post('jobs/:queue/:jobId/retry')
   @ApiOperation({ summary: 'Retry a failed job (only works for failed state)' })
-  @ApiParam({ name: 'queue', enum: ['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation'] })
+  @ApiParam({ name: 'queue', enum: ['demo', 'fulfillment', 'referrals', 'payments', 'reconciliation', 'dlq'] })
   @ApiParam({ name: 'jobId', type: String })
   @ApiResponse({ status: 201, description: 'Job retried, returns updated job summary' })
   @ApiResponse({ status: 400, description: 'Job is not in failed state or invalid queue' })

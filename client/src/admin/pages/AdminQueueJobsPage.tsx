@@ -44,6 +44,7 @@ const QUEUE_OPTIONS: { value: QueueFilter; label: string }[] = [
   { value: 'referrals', label: 'Referrals' },
   { value: 'payments', label: 'Payments' },
   { value: 'reconciliation', label: 'Reconciliation' },
+  { value: 'dlq', label: 'DLQ' },
 ]
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [

@@ -9,6 +9,7 @@ import {
   QUEUE_REFERRALS_TOKEN,
   QUEUE_PAYMENTS_TOKEN,
   QUEUE_RECONCILIATION_TOKEN,
+  QUEUE_DLQ_TOKEN,
   QUEUE_NAMES,
 } from './queue.constants';
 import { QueueHealthService } from './queue-health.service';
@@ -20,6 +21,9 @@ import { ReferralQueueProducer } from './producers/referral-queue.producer';
 import { PaymentQueueProducer } from './producers/payment-queue.producer';
 import { ReconciliationQueueProducer } from './producers/reconciliation-queue.producer';
 import { ReferralWorker } from './workers/referral.worker';
+import { DlqWorker } from './workers/dlq.worker';
+import { DlqService } from './dlq.service';
+import { AdminDlqController } from './admin-dlq.controller';
 import { ReferralsModule } from '../referrals/referrals.module';
 import type { RedisConfig } from '../config/redis.config';
 
@@ -38,7 +42,7 @@ function makeBullMQConnection(cfg: RedisConfig) {
 
 @Module({
   imports: [ReferralsModule],
-  controllers: [QueueHealthController, QueueJobsController],
+  controllers: [QueueHealthController, QueueJobsController, AdminDlqController],
   providers: [
     {
       provide: QUEUE_REDIS_TOKEN,
@@ -119,6 +123,18 @@ function makeBullMQConnection(cfg: RedisConfig) {
       },
       inject: [ConfigService],
     },
+    {
+      provide: QUEUE_DLQ_TOKEN,
+      useFactory: (configService: ConfigService) => {
+        const cfg = configService.get<RedisConfig>('redis')!;
+        const queue = new Queue(QUEUE_NAMES.DLQ, {
+          connection: makeBullMQConnection(cfg),
+        });
+        (queue as any).on?.('error', () => {});
+        return queue;
+      },
+      inject: [ConfigService],
+    },
     QueueHealthService,
     QueueJobService,
     FulfillmentQueueProducer,
@@ -126,6 +142,8 @@ function makeBullMQConnection(cfg: RedisConfig) {
     PaymentQueueProducer,
     ReconciliationQueueProducer,
     ReferralWorker,
+    DlqService,
+    DlqWorker,
     // PaymentWorker and ReconciliationWorker are registered in PaymentsModule
     // to avoid: PaymentsModule → QueueModule → PaymentsModule (circular)
   ],
@@ -137,6 +155,7 @@ function makeBullMQConnection(cfg: RedisConfig) {
     ReconciliationQueueProducer,
     QUEUE_PAYMENTS_TOKEN,
     QUEUE_RECONCILIATION_TOKEN,
+    DlqService,
   ],
 })
 export class QueueModule {}

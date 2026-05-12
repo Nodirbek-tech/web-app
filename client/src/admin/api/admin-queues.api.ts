@@ -31,7 +31,7 @@ export interface QueueHealthData {
 
 // ─── Queue Jobs ──────────────────────────────────────────────────────────────
 
-export type AdminQueueName = 'demo' | 'fulfillment' | 'referrals' | 'payments' | 'reconciliation'
+export type AdminQueueName = 'demo' | 'fulfillment' | 'referrals' | 'payments' | 'reconciliation' | 'dlq'
 export type AdminQueueJobStatus =
   | 'waiting'
   | 'active'
@@ -69,6 +69,7 @@ export interface AdminQueueStats {
   referrals: QueueJobCounts
   payments: QueueJobCounts
   reconciliation: QueueJobCounts
+  dlq: QueueJobCounts
   total: QueueJobCounts
 }
 

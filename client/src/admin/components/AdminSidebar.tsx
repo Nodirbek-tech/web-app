@@ -39,6 +39,7 @@ const NAV_ITEMS = [
   { to: '/admin/delivery/health', label: 'Delivery Health', icon: Activity },
   { to: '/admin/queues/health', label: 'Queue Health', icon: Database },
   { to: '/admin/queues/jobs', label: 'Queue Jobs', icon: Activity },
+  { to: '/admin/queues/dlq', label: 'Dead Letter Queue', icon: AlertTriangle },
 ]
 
 interface AdminSidebarProps {

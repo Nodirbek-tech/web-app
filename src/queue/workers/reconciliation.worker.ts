@@ -4,6 +4,7 @@ import { Worker } from 'bullmq';
 import type { Job } from 'bullmq';
 import { QUEUE_NAMES, RECONCILIATION_JOB_NAMES } from '../queue.constants';
 import { TransactionsService } from '../../payments/transactions/transactions.service';
+import { DlqService } from '../dlq.service';
 import type { RedisConfig } from '../../config/redis.config';
 import type { ReconciliationJobPayload } from '../producers/reconciliation-queue.producer';
 
@@ -17,6 +18,7 @@ export class ReconciliationWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly configService: ConfigService,
     private readonly transactionsService: TransactionsService,
+    private readonly dlqService: DlqService,
   ) {}
 
   onModuleInit(): void {
@@ -48,6 +50,30 @@ export class ReconciliationWorker implements OnModuleInit, OnModuleDestroy {
         this.logger.error(
           `Reconciliation job failed: jobId=${job?.id} err=${err.message}`,
         );
+
+        if (!job) return;
+        const maxAttempts = (job.opts as any)?.attempts ?? 1;
+        if (job.attemptsMade >= maxAttempts) {
+          this.dlqService
+            .captureFailedJob({
+              originalQueueName: 'reconciliation',
+              originalJobId: String(job.id ?? ''),
+              originalJobName: job.name,
+              originalJobData: (job.data ?? {}) as Record<string, unknown>,
+              failedReason: err.message,
+              stacktrace: Array.isArray((job as any).stacktrace)
+                ? (job as any).stacktrace
+                : [err.stack ?? err.message],
+              attemptsMade: job.attemptsMade,
+              maxAttempts,
+              failedAt: new Date().toISOString(),
+            })
+            .catch((dlqErr: unknown) => {
+              this.logger.error(
+                `[DLQ] Failed to capture reconciliation job ${job.id}: ${(dlqErr as Error).message}`,
+              );
+            });
+        }
       });
 
       this.worker.on('error', (err: Error) => {

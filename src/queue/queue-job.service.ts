@@ -12,6 +12,7 @@ import {
   QUEUE_REFERRALS_TOKEN,
   QUEUE_PAYMENTS_TOKEN,
   QUEUE_RECONCILIATION_TOKEN,
+  QUEUE_DLQ_TOKEN,
 } from './queue.constants';
 
 export type AdminQueueName =
@@ -19,7 +20,8 @@ export type AdminQueueName =
   | 'fulfillment'
   | 'referrals'
   | 'payments'
-  | 'reconciliation';
+  | 'reconciliation'
+  | 'dlq';
 
 export type QueueJobStatus =
   | 'waiting'
@@ -67,6 +69,7 @@ export interface QueueStats {
   referrals: QueueJobCounts;
   payments: QueueJobCounts;
   reconciliation: QueueJobCounts;
+  dlq: QueueJobCounts;
   total: QueueJobCounts;
 }
 
@@ -106,6 +109,7 @@ const ADMIN_QUEUE_NAMES: AdminQueueName[] = [
   'referrals',
   'payments',
   'reconciliation',
+  'dlq',
 ];
 
 const ALL_STATUSES: QueueJobStatus[] = [
@@ -127,6 +131,7 @@ export class QueueJobService {
     @Inject(QUEUE_REFERRALS_TOKEN) private readonly referralsQueue: Queue,
     @Inject(QUEUE_PAYMENTS_TOKEN) private readonly paymentsQueue: Queue,
     @Inject(QUEUE_RECONCILIATION_TOKEN) private readonly reconciliationQueue: Queue,
+    @Inject(QUEUE_DLQ_TOKEN) private readonly dlqQueue: Queue,
   ) {}
 
   getQueueByName(queueName: AdminQueueName): Queue {
@@ -141,6 +146,8 @@ export class QueueJobService {
         return this.paymentsQueue;
       case 'reconciliation':
         return this.reconciliationQueue;
+      case 'dlq':
+        return this.dlqQueue;
     }
   }
 
@@ -243,6 +250,7 @@ export class QueueJobService {
       referrals: zeroCounts(),
       payments: zeroCounts(),
       reconciliation: zeroCounts(),
+      dlq: zeroCounts(),
       total: zeroCounts(),
     };
 
