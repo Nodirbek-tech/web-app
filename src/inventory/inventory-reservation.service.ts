@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InventoryReservationStatus, ProductType } from '@prisma/client';
+import { InventoryLedgerEntryType, InventoryReservationStatus, Prisma, ProductType } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { InventoryService } from './inventory.service';
 
@@ -128,6 +128,164 @@ export class InventoryReservationService {
 
       throw createErr;
     }
+  }
+
+  /**
+   * RESERVED → DELIVERED: called after successful fulfillment.
+   * Atomically updates reservation status + inventory account + ledger entry.
+   * Idempotent: silently skips if already DELIVERED or no reservation exists.
+   */
+  async markDelivered(orderId: string): Promise<void> {
+    const reservation = await this.prisma.inventoryReservation.findUnique({ where: { orderId } });
+
+    if (!reservation) {
+      this.logger.debug(`[Reservation] markDelivered: no reservation for order ${orderId} — skipping (Premium or none)`);
+      return;
+    }
+
+    if (reservation.status === InventoryReservationStatus.DELIVERED) {
+      this.logger.log(`[Reservation] markDelivered: already DELIVERED for order ${orderId} — duplicate prevented`);
+      return;
+    }
+
+    if (reservation.status !== InventoryReservationStatus.RESERVED) {
+      this.logger.warn(
+        `[Reservation] markDelivered: illegal transition — status=${reservation.status} for order ${orderId} — skipping`,
+      );
+      return;
+    }
+
+    const now = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.inventoryReservation.update({
+        where: { id: reservation.id },
+        data: { status: InventoryReservationStatus.DELIVERED, deliveredAt: now },
+      });
+
+      if (reservation.inventoryAccountId) {
+        const account = await tx.inventoryAccount.findUnique({ where: { id: reservation.inventoryAccountId } });
+        if (account && account.reservedStars >= reservation.quantity) {
+          const before: Record<string, number> = {
+            availableStars: account.availableStars,
+            reservedStars: account.reservedStars,
+            deliveredStars: account.deliveredStars,
+          };
+          const after: Record<string, number> = {
+            availableStars: account.availableStars,
+            reservedStars: account.reservedStars - reservation.quantity,
+            deliveredStars: account.deliveredStars + reservation.quantity,
+          };
+          await tx.inventoryAccount.update({
+            where: { id: account.id },
+            data: { reservedStars: after.reservedStars, deliveredStars: after.deliveredStars },
+          });
+          await tx.inventoryLedgerEntry.create({
+            data: {
+              inventoryAccountId: account.id,
+              type: InventoryLedgerEntryType.DELIVER,
+              amount: reservation.quantity,
+              referenceType: 'ORDER',
+              referenceId: orderId,
+              balanceBefore: before as unknown as Prisma.InputJsonValue,
+              balanceAfter: after as unknown as Prisma.InputJsonValue,
+            },
+          });
+        } else {
+          this.logger.warn(
+            `[Reservation] markDelivered: insufficient reserved stars for account ${reservation.inventoryAccountId} — skipping ledger (account reservedStars=${account?.reservedStars})`,
+          );
+        }
+      }
+    });
+
+    this.logger.log(
+      `[Reservation] DELIVERED order=${orderId} reservationId=${reservation.id} qty=${reservation.quantity}`,
+    );
+  }
+
+  /**
+   * RESERVED → RELEASED: called after terminal fulfillment failure.
+   * Atomically updates reservation status + restores inventory + ledger entry.
+   * Idempotent: silently skips if already RELEASED or no reservation exists.
+   * DELIVERED reservations are never released.
+   */
+  async releaseReservation(orderId: string, reason?: string): Promise<void> {
+    const reservation = await this.prisma.inventoryReservation.findUnique({ where: { orderId } });
+
+    if (!reservation) {
+      this.logger.debug(`[Reservation] releaseReservation: no reservation for order ${orderId} — skipping`);
+      return;
+    }
+
+    if (reservation.status === InventoryReservationStatus.RELEASED) {
+      this.logger.log(`[Reservation] releaseReservation: already RELEASED for order ${orderId} — duplicate prevented`);
+      return;
+    }
+
+    if (reservation.status === InventoryReservationStatus.DELIVERED) {
+      this.logger.warn(
+        `[Reservation] releaseReservation: illegal transition — DELIVERED cannot be released for order ${orderId}`,
+      );
+      return;
+    }
+
+    if (reservation.status === InventoryReservationStatus.FAILED) {
+      this.logger.log(`[Reservation] releaseReservation: no active reservation (FAILED) for order ${orderId} — skipping`);
+      return;
+    }
+
+    const now = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.inventoryReservation.update({
+        where: { id: reservation.id },
+        data: {
+          status: InventoryReservationStatus.RELEASED,
+          releasedAt: now,
+          reason: reason ?? reservation.reason,
+        },
+      });
+
+      if (reservation.inventoryAccountId) {
+        const account = await tx.inventoryAccount.findUnique({ where: { id: reservation.inventoryAccountId } });
+        if (account && account.reservedStars >= reservation.quantity) {
+          const before: Record<string, number> = {
+            availableStars: account.availableStars,
+            reservedStars: account.reservedStars,
+            deliveredStars: account.deliveredStars,
+          };
+          const after: Record<string, number> = {
+            availableStars: account.availableStars + reservation.quantity,
+            reservedStars: account.reservedStars - reservation.quantity,
+            deliveredStars: account.deliveredStars,
+          };
+          await tx.inventoryAccount.update({
+            where: { id: account.id },
+            data: { availableStars: after.availableStars, reservedStars: after.reservedStars },
+          });
+          await tx.inventoryLedgerEntry.create({
+            data: {
+              inventoryAccountId: account.id,
+              type: InventoryLedgerEntryType.RELEASE,
+              amount: reservation.quantity,
+              referenceType: 'ORDER',
+              referenceId: orderId,
+              balanceBefore: before as unknown as Prisma.InputJsonValue,
+              balanceAfter: after as unknown as Prisma.InputJsonValue,
+            },
+          });
+        } else {
+          this.logger.warn(
+            `[Reservation] releaseReservation: insufficient reserved stars for account ${reservation.inventoryAccountId} — skipping ledger (account reservedStars=${account?.reservedStars})`,
+          );
+        }
+      }
+    });
+
+    this.logger.log(
+      `[Reservation] RELEASED order=${orderId} reservationId=${reservation.id} qty=${reservation.quantity} reason=${reason ?? 'none'}`,
+    );
   }
 
   async getReservationForOrder(orderId: string) {

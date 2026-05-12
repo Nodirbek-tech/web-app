@@ -15,6 +15,7 @@ import { ReferralRewardEngineService } from '../referrals/services/referral-rewa
 import { ReferralQueueProducer } from '../queue/producers/referral-queue.producer';
 import { DeliveryAttemptService } from '../telegram-delivery/services/delivery-attempt.service';
 import { DeliveryTimelineService } from '../telegram-delivery/services/delivery-timeline.service';
+import { InventoryReservationService } from '../inventory/inventory-reservation.service';
 
 @Injectable()
 export class FulfillmentProcessorService {
@@ -29,6 +30,7 @@ export class FulfillmentProcessorService {
     private readonly referralQueueProducer: ReferralQueueProducer,
     private readonly deliveryAttemptService: DeliveryAttemptService,
     private readonly deliveryTimelineService: DeliveryTimelineService,
+    private readonly inventoryReservation: InventoryReservationService,
   ) {}
 
   async processLog(log: FulfillmentLog): Promise<void> {
@@ -225,6 +227,13 @@ export class FulfillmentProcessorService {
 
     this.logger.log(`Fulfillment SUCCESS: orderId=${log.orderId} attempt=${log.attemptNumber}`);
 
+    // Phase 18B: RESERVED → DELIVERED
+    try {
+      await this.inventoryReservation.markDelivered(log.orderId);
+    } catch (err) {
+      this.logger.error(`[18B] markDelivered failed for order ${log.orderId}: ${(err as Error).message}`);
+    }
+
     this.realtime.publishFulfillmentStatusChanged({
       fulfillmentId: log.id,
       orderId: log.orderId,
@@ -307,6 +316,13 @@ export class FulfillmentProcessorService {
         metadata: { orderId: log.orderId, errorCode, errorMessage, retryable },
       },
     });
+
+    // Phase 18B: RESERVED → RELEASED on terminal failure
+    try {
+      await this.inventoryReservation.releaseReservation(log.orderId, failedReason);
+    } catch (err) {
+      this.logger.error(`[18B] releaseReservation failed for order ${log.orderId}: ${(err as Error).message}`);
+    }
 
     this.realtime.publishFulfillmentStatusChanged({
       fulfillmentId: log.id,

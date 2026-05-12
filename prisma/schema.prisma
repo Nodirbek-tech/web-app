@@ -550,6 +550,8 @@ model InventoryReservation {
   quantity           Int
   status             InventoryReservationStatus @default(RESERVED)
   reason             String?
+  deliveredAt        DateTime?
+  releasedAt         DateTime?
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
 
