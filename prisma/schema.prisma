@@ -148,13 +148,13 @@ model User {
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 
-  orders               Order[]
-  referredBy           User?                  @relation("UserReferredBy", fields: [referredByUserId], references: [id])
-  referredUsers        User[]                 @relation("UserReferredBy")
-  inviterRelationships ReferralRelationship[] @relation("InviterRelation")
-  invitedRelationship  ReferralRelationship?  @relation("InvitedRelation")
-  referralRewardsEarned ReferralReward[]      @relation("InviterRewards")
-  referralEvents       ReferralEvent[]
+  orders                Order[]
+  referredBy            User?                  @relation("UserReferredBy", fields: [referredByUserId], references: [id])
+  referredUsers         User[]                 @relation("UserReferredBy")
+  inviterRelationships  ReferralRelationship[] @relation("InviterRelation")
+  invitedRelationship   ReferralRelationship?  @relation("InvitedRelation")
+  referralRewardsEarned ReferralReward[]       @relation("InviterRewards")
+  referralEvents        ReferralEvent[]
 
   @@index([telegramId])
   @@index([referralCode])
@@ -209,12 +209,13 @@ model Order {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
-  user             User              @relation(fields: [userId], references: [id])
-  product          Product           @relation(fields: [productId], references: [id])
-  transactions     Transaction[]
-  fulfillmentLogs  FulfillmentLog[]
-  deliveryAttempts DeliveryAttempt[]
-  deliveryEvents   DeliveryEvent[]
+  user                 User                  @relation(fields: [userId], references: [id])
+  product              Product               @relation(fields: [productId], references: [id])
+  transactions         Transaction[]
+  fulfillmentLogs      FulfillmentLog[]
+  deliveryAttempts     DeliveryAttempt[]
+  deliveryEvents       DeliveryEvent[]
+  inventoryReservation InventoryReservation?
 
   @@index([userId])
   @@index([status])
@@ -361,8 +362,8 @@ model ReferralRelationship {
   createdAt             DateTime            @default(now())
   updatedAt             DateTime            @updatedAt
 
-  inviter    User              @relation("InviterRelation", fields: [inviterUserId], references: [id])
-  invited    User              @relation("InvitedRelation", fields: [invitedUserId], references: [id])
+  inviter    User                @relation("InviterRelation", fields: [inviterUserId], references: [id])
+  invited    User                @relation("InvitedRelation", fields: [invitedUserId], references: [id])
   rewards    ReferralReward[]
   fraudFlags ReferralFraudFlag[]
 
@@ -483,23 +484,23 @@ enum InventoryLedgerEntryType {
 // ─── Inventory Models ─────────────────────────────────────────────────────────
 
 model InventoryAccount {
-  id                  String                 @id @default(cuid())
-  name                String
-  providerType        InventoryProviderType  @default(MOCK)
-  status              InventoryAccountStatus @default(ACTIVE)
+  id           String                 @id @default(cuid())
+  name         String
+  providerType InventoryProviderType  @default(MOCK)
+  status       InventoryAccountStatus @default(ACTIVE)
 
-  availableStars      Int                    @default(0)
-  reservedStars       Int                    @default(0)
-  deliveredStars      Int                    @default(0)
+  availableStars Int @default(0)
+  reservedStars  Int @default(0)
+  deliveredStars Int @default(0)
 
-  lowBalanceThreshold Int                    @default(100)
+  lowBalanceThreshold Int @default(100)
 
-  metadata            Json?
+  metadata Json?
 
-  createdAt           DateTime               @default(now())
-  updatedAt           DateTime               @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  ledgerEntries       InventoryLedgerEntry[]
+  ledgerEntries InventoryLedgerEntry[]
 
   @@index([status])
   @@index([providerType])
@@ -507,31 +508,56 @@ model InventoryAccount {
 }
 
 model InventoryLedgerEntry {
-  id                 String                   @id @default(cuid())
+  id String @id @default(cuid())
 
   inventoryAccountId String
 
-  type               InventoryLedgerEntryType
+  type InventoryLedgerEntryType
 
-  amount             Int
+  amount Int
 
-  referenceType      String?
-  referenceId        String?
+  referenceType String?
+  referenceId   String?
 
-  balanceBefore      Json
-  balanceAfter       Json
+  balanceBefore Json
+  balanceAfter  Json
 
-  metadata           Json?
+  metadata Json?
 
-  createdAt          DateTime                 @default(now())
+  createdAt DateTime @default(now())
 
-  inventoryAccount   InventoryAccount         @relation(fields: [inventoryAccountId], references: [id], onDelete: Restrict)
+  inventoryAccount InventoryAccount @relation(fields: [inventoryAccountId], references: [id], onDelete: Restrict)
 
   @@index([inventoryAccountId])
   @@index([type])
   @@index([createdAt])
-
   @@map("inventory_ledger_entries")
+}
+
+// ─── Inventory Reservation ────────────────────────────────────────────────────
+
+enum InventoryReservationStatus {
+  RESERVED
+  RELEASED
+  DELIVERED
+  FAILED
+}
+
+model InventoryReservation {
+  id                 String                     @id @default(cuid())
+  orderId            String                     @unique
+  inventoryAccountId String?
+  quantity           Int
+  status             InventoryReservationStatus @default(RESERVED)
+  reason             String?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("inventory_reservations")
 }
 
 // ─── Delivery Enums ───────────────────────────────────────────────────────────
@@ -585,31 +611,31 @@ enum DeliveryActorType {
 // ─── Delivery Models ──────────────────────────────────────────────────────────
 
 model DeliveryAttempt {
-  id                    String                @id @default(cuid())
-  orderId               String
-  fulfillmentLogId      String?
-  provider              String
-  productType           DeliveryProductType
-  recipientTelegramId   String
-  recipientUsername     String?
-  quantity              Int?
-  premiumMonths         Int?
-  status                DeliveryAttemptStatus @default(QUEUED)
-  attemptNumber         Int                   @default(1)
-  maxRetries            Int                   @default(5)
-  idempotencyKey        String                @unique
-  externalDeliveryId    String?
-  providerStatus        String?
-  errorCode             String?
-  errorMessage          String?
-  retryable             Boolean               @default(false)
-  startedAt             DateTime?
-  completedAt           DateTime?
-  nextRetryAt           DateTime?
-  durationMs            Int?
-  rawSafeMetadata       Json?
-  createdAt             DateTime              @default(now())
-  updatedAt             DateTime              @updatedAt
+  id                  String                @id @default(cuid())
+  orderId             String
+  fulfillmentLogId    String?
+  provider            String
+  productType         DeliveryProductType
+  recipientTelegramId String
+  recipientUsername   String?
+  quantity            Int?
+  premiumMonths       Int?
+  status              DeliveryAttemptStatus @default(QUEUED)
+  attemptNumber       Int                   @default(1)
+  maxRetries          Int                   @default(5)
+  idempotencyKey      String                @unique
+  externalDeliveryId  String?
+  providerStatus      String?
+  errorCode           String?
+  errorMessage        String?
+  retryable           Boolean               @default(false)
+  startedAt           DateTime?
+  completedAt         DateTime?
+  nextRetryAt         DateTime?
+  durationMs          Int?
+  rawSafeMetadata     Json?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
   order          Order           @relation(fields: [orderId], references: [id])
   deliveryEvents DeliveryEvent[]

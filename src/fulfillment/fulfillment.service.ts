@@ -3,6 +3,7 @@ import { FulfillmentStatus, FulfillmentType, OrderStatus, ProductType } from '@p
 import { PrismaService } from '../database/prisma.service';
 import { FulfillmentProcessorService } from './fulfillment-processor.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import { InventoryReservationService } from '../inventory/inventory-reservation.service';
 
 @Injectable()
 export class FulfillmentService {
@@ -12,6 +13,7 @@ export class FulfillmentService {
     private readonly prisma: PrismaService,
     private readonly processor: FulfillmentProcessorService,
     private readonly realtime: RealtimeService,
+    private readonly inventoryReservation: InventoryReservationService,
   ) {}
 
   async enqueueOrderFulfillment(orderId: string): Promise<void> {
@@ -51,6 +53,35 @@ export class FulfillmentService {
       });
       return;
     }
+
+    // ── Phase 18A: Reserve inventory before moving to FULFILLING ──────────────
+    const reservation = await this.inventoryReservation.reserveForPaidOrder(orderId);
+    if (!reservation.success) {
+      this.logger.warn(
+        `enqueueOrderFulfillment: inventory reservation failed for order ${orderId} — moving to REFUND_REQUIRED: ${reservation.reason}`,
+      );
+      await this.prisma.order.update({
+        where: { id: orderId },
+        data: {
+          status: OrderStatus.REFUND_REQUIRED,
+          failedReason: `Inventory reservation failed: ${reservation.reason}`,
+        },
+      });
+      this.realtime.publishOrderStatusChanged({
+        orderNumber: order.orderNumber,
+        orderId,
+        status: OrderStatus.REFUND_REQUIRED,
+        telegramId: telegramUserId,
+        payload: { inventoryFailureReason: reservation.reason },
+      });
+      return;
+    }
+    if (reservation.skipped) {
+      this.logger.log(
+        `enqueueOrderFulfillment: inventory reservation skipped for order ${orderId} — ${reservation.reason ?? 'idempotent'}`,
+      );
+    }
+    // ─────────────────────────────────────────────────────────────────────────
 
     await this.prisma.order.update({
       where: { id: orderId },

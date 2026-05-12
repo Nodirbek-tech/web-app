@@ -80,6 +80,16 @@ export class AdminOrdersService {
         product: true,
         transactions: true,
         fulfillmentLogs: true,
+        inventoryReservation: {
+          select: {
+            id: true,
+            status: true,
+            quantity: true,
+            reason: true,
+            inventoryAccountId: true,
+            createdAt: true,
+          },
+        },
       },
     });
     if (!order) {
