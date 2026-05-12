@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { FulfillmentModule } from '../fulfillment/fulfillment.module';
+import { QueueModule } from '../queue/queue.module';
 import { PaymentAuditService } from './audit/payment-audit.service';
 import { AdminPaymentsController } from './admin/admin-payments.controller';
 import { AdminPaymentsService } from './admin/admin-payments.service';
@@ -26,7 +27,7 @@ import { PaymentReconciliationService } from './services/payment-reconciliation.
 import { PaymentExpirationService } from './services/payment-expiration.service';
 
 @Module({
-  imports: [FulfillmentModule],
+  imports: [FulfillmentModule, QueueModule],
   controllers: [PaymentsController, AdminPaymentsController, AdminPaymentProvidersController],
   providers: [
     // Core

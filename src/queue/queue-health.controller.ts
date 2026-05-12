@@ -22,23 +22,13 @@ export class QueueHealthController {
   @ApiOperation({ summary: 'Redis and BullMQ queue health check' })
   @ApiResponse({
     status: 200,
-    description: 'Returns Redis connectivity and demo queue job counts',
+    description: 'Returns Redis connectivity and BullMQ queue job counts',
     schema: {
       example: {
         redis: { status: 'healthy', host: 'localhost', port: 6379 },
         queues: [
-          {
-            name: 'demo',
-            status: 'healthy',
-            counts: {
-              waiting: 0,
-              active: 0,
-              completed: 0,
-              failed: 0,
-              delayed: 0,
-              paused: 0,
-            },
-          },
+          { name: 'demo', status: 'healthy', counts: { waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0, paused: 0 } },
+          { name: 'fulfillment', status: 'healthy', counts: { waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0, paused: 0 } },
         ],
         timestamp: '2024-01-01T00:00:00.000Z',
       },

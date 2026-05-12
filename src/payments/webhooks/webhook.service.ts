@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { WebhookProcessingStatus, WebhookVerificationStatus } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { FulfillmentService } from '../../fulfillment/fulfillment.service';
+import { FulfillmentQueueProducer } from '../../queue/producers/fulfillment-queue.producer';
 import { MockWebhookDto } from '../dto/mock-webhook.dto';
 import { PaymentAuditService } from '../audit/payment-audit.service';
 import { TransactionsService } from '../transactions/transactions.service';
@@ -25,6 +26,7 @@ export class WebhookService {
     private readonly idempotencyService: WebhookIdempotencyService,
     private readonly auditService: PaymentAuditService,
     private readonly fulfillmentService: FulfillmentService,
+    private readonly fulfillmentQueueProducer: FulfillmentQueueProducer,
   ) {}
 
   async processMockWebhook(
@@ -110,10 +112,17 @@ export class WebhookService {
     await this.setProcessingStatus(webhookLogId, WebhookProcessingStatus.PROCESSED);
     this.auditService.logPaymentSuccess(transaction.id, transaction.orderId, dto.providerTransactionId);
 
-    setImmediate(() => {
-      this.fulfillmentService.enqueueOrderFulfillment(transaction.orderId).catch((err) =>
-        this.logger.error(`Fulfillment enqueue failed for order ${transaction.orderId}: ${err?.message}`),
-      );
+    const orderId = transaction.orderId;
+    setImmediate(async () => {
+      try {
+        const enqueued = await this.fulfillmentQueueProducer.enqueueFulfillmentDelivery({ orderId });
+        if (!enqueued) {
+          this.logger.warn(`Queue enqueue failed for order ${orderId} — falling back to direct fulfillment`);
+          await this.fulfillmentService.enqueueOrderFulfillment(orderId);
+        }
+      } catch (err) {
+        this.logger.error(`Fulfillment trigger failed for order ${orderId}: ${(err as Error).message}`);
+      }
     });
 
     return { received: true, alreadyProcessed: false };

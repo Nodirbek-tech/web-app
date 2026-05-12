@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OrderStatus, TransactionStatus } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { FulfillmentService } from '../../fulfillment/fulfillment.service';
+import { FulfillmentQueueProducer } from '../../queue/producers/fulfillment-queue.producer';
 import { TransactionsService } from '../transactions/transactions.service';
 import { PaymentAuditService } from '../audit/payment-audit.service';
 import { PaymentIdempotencyService } from './payment-idempotency.service';
@@ -21,6 +22,7 @@ export class PaymentWebhookService {
     private readonly prisma: PrismaService,
     private readonly transactionsService: TransactionsService,
     private readonly fulfillmentService: FulfillmentService,
+    private readonly fulfillmentQueueProducer: FulfillmentQueueProducer,
     private readonly auditService: PaymentAuditService,
     private readonly idempotencyService: PaymentIdempotencyService,
   ) {}
@@ -52,10 +54,17 @@ export class PaymentWebhookService {
     await this.transactionsService.markSuccess(transaction.id, transaction.orderId, rawPayload);
     this.auditService.logPaymentSuccess(transaction.id, transaction.orderId, providerTransactionId);
 
-    setImmediate(() => {
-      this.fulfillmentService.enqueueOrderFulfillment(transaction.orderId).catch((err) =>
-        this.logger.error(`Fulfillment enqueue failed for order ${transaction.orderId}: ${err?.message}`),
-      );
+    const orderId = transaction.orderId;
+    setImmediate(async () => {
+      try {
+        const enqueued = await this.fulfillmentQueueProducer.enqueueFulfillmentDelivery({ orderId });
+        if (!enqueued) {
+          this.logger.warn(`Queue enqueue failed for order ${orderId} — falling back to direct fulfillment`);
+          await this.fulfillmentService.enqueueOrderFulfillment(orderId);
+        }
+      } catch (err) {
+        this.logger.error(`Fulfillment trigger failed for order ${orderId}: ${(err as Error).message}`);
+      }
     });
 
     return { success: true, alreadyProcessed: false, orderId: transaction.orderId };

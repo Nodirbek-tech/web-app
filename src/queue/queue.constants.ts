@@ -10,3 +10,8 @@ export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];
 
 export const QUEUE_REDIS_TOKEN = 'QUEUE_REDIS_CLIENT';
 export const QUEUE_DEMO_TOKEN = 'QUEUE_DEMO_QUEUE';
+export const QUEUE_FULFILLMENT_TOKEN = 'QUEUE_FULFILLMENT_QUEUE';
+
+export const FULFILLMENT_JOB_NAMES = {
+  DELIVERY: 'fulfillment:delivery',
+} as const;

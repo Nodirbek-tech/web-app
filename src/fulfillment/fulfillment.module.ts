@@ -7,6 +7,7 @@ import { AdminFulfillmentsService } from './admin/admin-fulfillments.service';
 import { FulfillmentProcessorService } from './fulfillment-processor.service';
 import { FulfillmentRetryService } from './fulfillment-retry.service';
 import { FulfillmentService } from './fulfillment.service';
+import { FulfillmentWorker } from './workers/fulfillment.worker';
 
 @Module({
   imports: [TelegramModule, ReferralsModule, TelegramDeliveryModule],
@@ -16,6 +17,7 @@ import { FulfillmentService } from './fulfillment.service';
     FulfillmentProcessorService,
     FulfillmentRetryService,
     AdminFulfillmentsService,
+    FulfillmentWorker,
   ],
   exports: [FulfillmentService],
 })

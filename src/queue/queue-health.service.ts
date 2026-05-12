@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
-import { QUEUE_NAMES, QUEUE_REDIS_TOKEN, QUEUE_DEMO_TOKEN } from './queue.constants';
+import { QUEUE_NAMES, QUEUE_REDIS_TOKEN, QUEUE_DEMO_TOKEN, QUEUE_FULFILLMENT_TOKEN } from './queue.constants';
 import type { RedisConfig } from '../config/redis.config';
 
 export interface QueueJobCounts {
@@ -49,6 +49,8 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     private readonly redisClient: Redis,
     @Inject(QUEUE_DEMO_TOKEN)
     private readonly demoQueue: Queue,
+    @Inject(QUEUE_FULFILLMENT_TOKEN)
+    private readonly fulfillmentQueue: Queue,
     private readonly configService: ConfigService,
   ) {}
 
@@ -59,30 +61,27 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     (this.demoQueue as any).on?.('error', (err: Error) => {
       this.logger.debug(`Demo queue error: ${err.message}`);
     });
+    (this.fulfillmentQueue as any).on?.('error', (err: Error) => {
+      this.logger.debug(`Fulfillment queue error: ${err.message}`);
+    });
   }
 
   async onModuleDestroy() {
-    try {
-      await this.demoQueue.close();
-    } catch {
-      // ignore on shutdown
-    }
-    try {
-      await this.redisClient.quit();
-    } catch {
-      // ignore on shutdown
-    }
+    try { await this.demoQueue.close(); } catch { /* ignore */ }
+    try { await this.fulfillmentQueue.close(); } catch { /* ignore */ }
+    try { await this.redisClient.quit(); } catch { /* ignore */ }
   }
 
   async checkHealth(): Promise<QueueHealthResult> {
-    const [redisStatus, queueStatus] = await Promise.all([
+    const [redisStatus, demoStatus, fulfillmentStatus] = await Promise.all([
       this.checkRedis(),
-      this.checkDemoQueue(),
+      this.checkQueue(QUEUE_NAMES.DEMO, this.demoQueue),
+      this.checkQueue(QUEUE_NAMES.FULFILLMENT, this.fulfillmentQueue),
     ]);
 
     return {
       redis: redisStatus,
-      queues: [queueStatus],
+      queues: [demoStatus, fulfillmentStatus],
       timestamp: new Date().toISOString(),
     };
   }
@@ -104,53 +103,35 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async checkDemoQueue(): Promise<QueueStatusEntry> {
+  private async checkQueue(name: string, queue: Queue): Promise<QueueStatusEntry> {
     const emptyCounts: QueueJobCounts = {
-      waiting: 0,
-      active: 0,
-      completed: 0,
-      failed: 0,
-      delayed: 0,
-      paused: 0,
+      waiting: 0, active: 0, completed: 0, failed: 0, delayed: 0, paused: 0,
     };
 
     try {
       const raw = await Promise.race([
-        this.demoQueue.getJobCounts(
-          'waiting',
-          'active',
-          'completed',
-          'failed',
-          'delayed',
-          'paused',
-        ),
+        queue.getJobCounts('waiting', 'active', 'completed', 'failed', 'delayed', 'paused'),
         new Promise<never>((_, reject) =>
-          setTimeout(
-            () => reject(new Error('Queue counts timeout')),
-            HEALTH_TIMEOUT_MS,
-          ),
+          setTimeout(() => reject(new Error('Queue counts timeout')), HEALTH_TIMEOUT_MS),
         ),
       ]);
 
+      const r = raw as Record<string, number>;
       return {
-        name: QUEUE_NAMES.DEMO,
+        name,
         status: 'healthy',
         counts: {
-          waiting: (raw as Record<string, number>)['waiting'] ?? 0,
-          active: (raw as Record<string, number>)['active'] ?? 0,
-          completed: (raw as Record<string, number>)['completed'] ?? 0,
-          failed: (raw as Record<string, number>)['failed'] ?? 0,
-          delayed: (raw as Record<string, number>)['delayed'] ?? 0,
-          paused: (raw as Record<string, number>)['paused'] ?? 0,
+          waiting: r['waiting'] ?? 0,
+          active: r['active'] ?? 0,
+          completed: r['completed'] ?? 0,
+          failed: r['failed'] ?? 0,
+          delayed: r['delayed'] ?? 0,
+          paused: r['paused'] ?? 0,
         },
       };
     } catch (err) {
-      this.logger.debug(`Demo queue health check failed: ${(err as Error).message}`);
-      return {
-        name: QUEUE_NAMES.DEMO,
-        status: 'unhealthy',
-        counts: emptyCounts,
-      };
+      this.logger.debug(`Queue "${name}" health check failed: ${(err as Error).message}`);
+      return { name, status: 'unhealthy', counts: emptyCounts };
     }
   }
 }
