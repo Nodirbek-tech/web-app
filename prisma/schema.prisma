@@ -458,6 +458,82 @@ model ReferralFraudFlag {
   @@index([createdAt])
 }
 
+// ─── Inventory Enums ──────────────────────────────────────────────────────────
+
+enum InventoryProviderType {
+  INTERNAL
+  MOCK
+  FUTURE_TELEGRAM
+}
+
+enum InventoryAccountStatus {
+  ACTIVE
+  PAUSED
+  DRAINED
+}
+
+enum InventoryLedgerEntryType {
+  STOCK_IN
+  RESERVE
+  RELEASE
+  DELIVER
+  ADJUSTMENT
+}
+
+// ─── Inventory Models ─────────────────────────────────────────────────────────
+
+model InventoryAccount {
+  id                  String                 @id @default(cuid())
+  name                String
+  providerType        InventoryProviderType  @default(MOCK)
+  status              InventoryAccountStatus @default(ACTIVE)
+
+  availableStars      Int                    @default(0)
+  reservedStars       Int                    @default(0)
+  deliveredStars      Int                    @default(0)
+
+  lowBalanceThreshold Int                    @default(100)
+
+  metadata            Json?
+
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  ledgerEntries       InventoryLedgerEntry[]
+
+  @@index([status])
+  @@index([providerType])
+  @@map("inventory_accounts")
+}
+
+model InventoryLedgerEntry {
+  id                 String                   @id @default(cuid())
+
+  inventoryAccountId String
+
+  type               InventoryLedgerEntryType
+
+  amount             Int
+
+  referenceType      String?
+  referenceId        String?
+
+  balanceBefore      Json
+  balanceAfter       Json
+
+  metadata           Json?
+
+  createdAt          DateTime                 @default(now())
+
+  inventoryAccount   InventoryAccount         @relation(fields: [inventoryAccountId], references: [id], onDelete: Restrict)
+
+  @@index([inventoryAccountId])
+  @@index([type])
+  @@index([createdAt])
+
+  @@map("inventory_ledger_entries")
+}
+
 // ─── Delivery Enums ───────────────────────────────────────────────────────────
 
 enum DeliveryProductType {

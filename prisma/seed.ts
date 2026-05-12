@@ -123,6 +123,46 @@ async function main() {
     }
   }
 
+  // ─── Inventory Accounts ─────────────────────────────────────────────────────
+
+  const inventoryAccounts = [
+    { name: 'provider_1', availableStars: 10000 },
+    { name: 'provider_2', availableStars: 5000 },
+  ];
+
+  for (const acc of inventoryAccounts) {
+    const existing = await (prisma as any).inventoryAccount.findFirst({
+      where: { name: acc.name },
+    });
+
+    if (!existing) {
+      const created = await (prisma as any).inventoryAccount.create({
+        data: {
+          name: acc.name,
+          providerType: 'MOCK',
+          status: 'ACTIVE',
+          availableStars: acc.availableStars,
+          lowBalanceThreshold: 100,
+        },
+      });
+
+      await (prisma as any).inventoryLedgerEntry.create({
+        data: {
+          inventoryAccountId: created.id,
+          type: 'STOCK_IN',
+          amount: acc.availableStars,
+          balanceBefore: { availableStars: 0, reservedStars: 0, deliveredStars: 0 },
+          balanceAfter: { availableStars: acc.availableStars, reservedStars: 0, deliveredStars: 0 },
+          metadata: { reason: 'Initial seed stock' },
+        },
+      });
+
+      console.log(`Inventory account created: ${acc.name} (${acc.availableStars} stars)`);
+    } else {
+      console.log(`Inventory account already exists: ${acc.name}`);
+    }
+  }
+
   console.log('Seed completed successfully.');
 }
 
