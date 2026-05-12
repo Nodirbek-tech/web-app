@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TelegramModule } from '../telegram/telegram.module';
 import { ReferralsModule } from '../referrals/referrals.module';
 import { TelegramDeliveryModule } from '../telegram-delivery/telegram-delivery.module';
+import { QueueModule } from '../queue/queue.module';
 import { AdminFulfillmentsController } from './admin/admin-fulfillments.controller';
 import { AdminFulfillmentsService } from './admin/admin-fulfillments.service';
 import { FulfillmentProcessorService } from './fulfillment-processor.service';
@@ -10,7 +11,7 @@ import { FulfillmentService } from './fulfillment.service';
 import { FulfillmentWorker } from './workers/fulfillment.worker';
 
 @Module({
-  imports: [TelegramModule, ReferralsModule, TelegramDeliveryModule],
+  imports: [TelegramModule, ReferralsModule, TelegramDeliveryModule, QueueModule],
   controllers: [AdminFulfillmentsController],
   providers: [
     FulfillmentService,

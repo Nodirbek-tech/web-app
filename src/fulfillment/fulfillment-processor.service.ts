@@ -12,6 +12,7 @@ import { TelegramService } from '../telegram/telegram.service';
 import { FulfillmentRetryService } from './fulfillment-retry.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { ReferralRewardEngineService } from '../referrals/services/referral-reward-engine.service';
+import { ReferralQueueProducer } from '../queue/producers/referral-queue.producer';
 import { DeliveryAttemptService } from '../telegram-delivery/services/delivery-attempt.service';
 import { DeliveryTimelineService } from '../telegram-delivery/services/delivery-timeline.service';
 
@@ -25,6 +26,7 @@ export class FulfillmentProcessorService {
     private readonly retryService: FulfillmentRetryService,
     private readonly realtime: RealtimeService,
     private readonly referralRewardEngine: ReferralRewardEngineService,
+    private readonly referralQueueProducer: ReferralQueueProducer,
     private readonly deliveryAttemptService: DeliveryAttemptService,
     private readonly deliveryTimelineService: DeliveryTimelineService,
   ) {}
@@ -241,10 +243,20 @@ export class FulfillmentProcessorService {
 
     await this.telegramService.checkAndAlertLowBalance();
 
-    // Trigger referral reward engine (non-blocking, idempotent)
-    this.referralRewardEngine.processCompletedOrder(log.orderId).catch((err) =>
-      this.logger.error(`Referral reward engine error: ${(err as Error).message}`),
-    );
+    // Enqueue referral reward; fall back to direct call if Redis is unavailable
+    const referralOrderId = log.orderId;
+    setImmediate(async () => {
+      try {
+        await this.referralQueueProducer.enqueueReferralRewardJob(referralOrderId);
+      } catch {
+        this.logger.warn(
+          `Referral queue enqueue failed for order ${referralOrderId} — falling back to direct referral reward`,
+        );
+        this.referralRewardEngine.processCompletedOrder(referralOrderId).catch((e) =>
+          this.logger.error(`Referral reward direct fallback error: ${(e as Error).message}`),
+        );
+      }
+    });
   }
 
   private async handleFailure(

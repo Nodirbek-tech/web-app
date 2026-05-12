@@ -6,11 +6,15 @@ import {
   QUEUE_REDIS_TOKEN,
   QUEUE_DEMO_TOKEN,
   QUEUE_FULFILLMENT_TOKEN,
+  QUEUE_REFERRALS_TOKEN,
   QUEUE_NAMES,
 } from './queue.constants';
 import { QueueHealthService } from './queue-health.service';
 import { QueueHealthController } from './queue-health.controller';
 import { FulfillmentQueueProducer } from './producers/fulfillment-queue.producer';
+import { ReferralQueueProducer } from './producers/referral-queue.producer';
+import { ReferralWorker } from './workers/referral.worker';
+import { ReferralsModule } from '../referrals/referrals.module';
 import type { RedisConfig } from '../config/redis.config';
 
 function makeBullMQConnection(cfg: RedisConfig) {
@@ -27,6 +31,7 @@ function makeBullMQConnection(cfg: RedisConfig) {
 }
 
 @Module({
+  imports: [ReferralsModule],
   controllers: [QueueHealthController],
   providers: [
     {
@@ -72,9 +77,23 @@ function makeBullMQConnection(cfg: RedisConfig) {
       },
       inject: [ConfigService],
     },
+    {
+      provide: QUEUE_REFERRALS_TOKEN,
+      useFactory: (configService: ConfigService) => {
+        const cfg = configService.get<RedisConfig>('redis')!;
+        const queue = new Queue(QUEUE_NAMES.REFERRAL, {
+          connection: makeBullMQConnection(cfg),
+        });
+        (queue as any).on?.('error', () => {});
+        return queue;
+      },
+      inject: [ConfigService],
+    },
     QueueHealthService,
     FulfillmentQueueProducer,
+    ReferralQueueProducer,
+    ReferralWorker,
   ],
-  exports: [QueueHealthService, FulfillmentQueueProducer],
+  exports: [QueueHealthService, FulfillmentQueueProducer, ReferralQueueProducer],
 })
 export class QueueModule {}

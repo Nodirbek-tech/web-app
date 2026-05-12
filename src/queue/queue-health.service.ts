@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
-import { QUEUE_NAMES, QUEUE_REDIS_TOKEN, QUEUE_DEMO_TOKEN, QUEUE_FULFILLMENT_TOKEN } from './queue.constants';
+import { QUEUE_NAMES, QUEUE_REDIS_TOKEN, QUEUE_DEMO_TOKEN, QUEUE_FULFILLMENT_TOKEN, QUEUE_REFERRALS_TOKEN } from './queue.constants';
 import type { RedisConfig } from '../config/redis.config';
 
 export interface QueueJobCounts {
@@ -51,6 +51,8 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     private readonly demoQueue: Queue,
     @Inject(QUEUE_FULFILLMENT_TOKEN)
     private readonly fulfillmentQueue: Queue,
+    @Inject(QUEUE_REFERRALS_TOKEN)
+    private readonly referralQueue: Queue,
     private readonly configService: ConfigService,
   ) {}
 
@@ -64,24 +66,29 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     (this.fulfillmentQueue as any).on?.('error', (err: Error) => {
       this.logger.debug(`Fulfillment queue error: ${err.message}`);
     });
+    (this.referralQueue as any).on?.('error', (err: Error) => {
+      this.logger.debug(`Referral queue error: ${err.message}`);
+    });
   }
 
   async onModuleDestroy() {
     try { await this.demoQueue.close(); } catch { /* ignore */ }
     try { await this.fulfillmentQueue.close(); } catch { /* ignore */ }
+    try { await this.referralQueue.close(); } catch { /* ignore */ }
     try { await this.redisClient.quit(); } catch { /* ignore */ }
   }
 
   async checkHealth(): Promise<QueueHealthResult> {
-    const [redisStatus, demoStatus, fulfillmentStatus] = await Promise.all([
+    const [redisStatus, demoStatus, fulfillmentStatus, referralStatus] = await Promise.all([
       this.checkRedis(),
       this.checkQueue(QUEUE_NAMES.DEMO, this.demoQueue),
       this.checkQueue(QUEUE_NAMES.FULFILLMENT, this.fulfillmentQueue),
+      this.checkQueue(QUEUE_NAMES.REFERRAL, this.referralQueue),
     ]);
 
     return {
       redis: redisStatus,
-      queues: [demoStatus, fulfillmentStatus],
+      queues: [demoStatus, fulfillmentStatus, referralStatus],
       timestamp: new Date().toISOString(),
     };
   }
