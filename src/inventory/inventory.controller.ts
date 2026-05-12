@@ -64,8 +64,8 @@ export class InventoryController {
   ) {
     return this.inventoryService.getLedger(
       accountId,
-      limit ? parseInt(limit, 10) : 50,
-      offset ? parseInt(offset, 10) : 0,
+      limit ? Math.max(1, parseInt(limit, 10) || 50) : 50,
+      offset ? Math.max(0, parseInt(offset, 10) || 0) : 0,
     );
   }
 

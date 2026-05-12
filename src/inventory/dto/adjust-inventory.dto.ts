@@ -1,11 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, NotEquals } from 'class-validator';
 
 export class AdjustInventoryDto {
-  @ApiProperty({ example: 500, description: 'Number of stars to add (positive) or remove (negative via separate endpoint)' })
+  @ApiProperty({ example: 500, description: 'Stars to add (positive) or remove (negative); must be non-zero' })
   @IsInt()
-  @IsNotEmpty()
-  amount: number;
+  @NotEquals(0)
+  amount!: number;
 
   @ApiPropertyOptional({ example: 'Manual top-up', description: 'Reason for adjustment' })
   @IsOptional()
