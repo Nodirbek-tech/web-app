@@ -19,6 +19,8 @@ const NAV_ITEMS = [
   { to: '/admin/referrals/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/admin/referrals/rules', label: 'Ref Rules', icon: Settings },
   { to: '/admin/delivery/health', label: 'Delivery Health', icon: Activity },
+  { to: '/admin/queues/health', label: 'Queue Health', icon: Activity },
+  { to: '/admin/queues/jobs', label: 'Queue Jobs', icon: Activity },
 ]
 
 interface AdminMobileNavProps {

@@ -25,6 +25,8 @@ import { PaymentWebhookService } from './services/payment-webhook.service';
 import { PaymentProviderHealthService } from './services/payment-provider-health.service';
 import { PaymentReconciliationService } from './services/payment-reconciliation.service';
 import { PaymentExpirationService } from './services/payment-expiration.service';
+import { PaymentWorker } from '../queue/workers/payment.worker';
+import { ReconciliationWorker } from '../queue/workers/reconciliation.worker';
 
 @Module({
   imports: [FulfillmentModule, QueueModule],
@@ -59,6 +61,9 @@ import { PaymentExpirationService } from './services/payment-expiration.service'
     PaymentExpirationService,
     // Admin
     AdminPaymentsService,
+    // Phase 14: workers registered here (not QueueModule) to avoid circular dep
+    PaymentWorker,
+    ReconciliationWorker,
   ],
   exports: [TransactionsService, PaymentsService],
 })

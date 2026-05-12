@@ -21,6 +21,7 @@ import { AdminReferralRulesPage } from '@/features/admin/referrals/pages/AdminRe
 import { AdminFulfillmentDiagnosticsPage } from '../pages/AdminFulfillmentDiagnosticsPage'
 import { AdminDeliveryHealthPage } from '../pages/AdminDeliveryHealthPage'
 import { AdminQueueHealthPage } from '../pages/AdminQueueHealthPage'
+import { AdminQueueJobsPage } from '../pages/AdminQueueJobsPage'
 
 export function AdminRoutes() {
   return (
@@ -52,6 +53,8 @@ export function AdminRoutes() {
           <Route path="delivery/health" element={<AdminDeliveryHealthPage />} />
           {/* Phase 13A — Queue health */}
           <Route path="queues/health" element={<AdminQueueHealthPage />} />
+          {/* Phase 13D — Queue jobs dashboard */}
+          <Route path="queues/jobs" element={<AdminQueueJobsPage />} />
         </Route>
       </Route>
 

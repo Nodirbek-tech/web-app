@@ -7,12 +7,18 @@ import {
   QUEUE_DEMO_TOKEN,
   QUEUE_FULFILLMENT_TOKEN,
   QUEUE_REFERRALS_TOKEN,
+  QUEUE_PAYMENTS_TOKEN,
+  QUEUE_RECONCILIATION_TOKEN,
   QUEUE_NAMES,
 } from './queue.constants';
 import { QueueHealthService } from './queue-health.service';
 import { QueueHealthController } from './queue-health.controller';
+import { QueueJobService } from './queue-job.service';
+import { QueueJobsController } from './queue-jobs.controller';
 import { FulfillmentQueueProducer } from './producers/fulfillment-queue.producer';
 import { ReferralQueueProducer } from './producers/referral-queue.producer';
+import { PaymentQueueProducer } from './producers/payment-queue.producer';
+import { ReconciliationQueueProducer } from './producers/reconciliation-queue.producer';
 import { ReferralWorker } from './workers/referral.worker';
 import { ReferralsModule } from '../referrals/referrals.module';
 import type { RedisConfig } from '../config/redis.config';
@@ -32,7 +38,7 @@ function makeBullMQConnection(cfg: RedisConfig) {
 
 @Module({
   imports: [ReferralsModule],
-  controllers: [QueueHealthController],
+  controllers: [QueueHealthController, QueueJobsController],
   providers: [
     {
       provide: QUEUE_REDIS_TOKEN,
@@ -89,11 +95,48 @@ function makeBullMQConnection(cfg: RedisConfig) {
       },
       inject: [ConfigService],
     },
+    {
+      provide: QUEUE_PAYMENTS_TOKEN,
+      useFactory: (configService: ConfigService) => {
+        const cfg = configService.get<RedisConfig>('redis')!;
+        const queue = new Queue(QUEUE_NAMES.PAYMENT, {
+          connection: makeBullMQConnection(cfg),
+        });
+        (queue as any).on?.('error', () => {});
+        return queue;
+      },
+      inject: [ConfigService],
+    },
+    {
+      provide: QUEUE_RECONCILIATION_TOKEN,
+      useFactory: (configService: ConfigService) => {
+        const cfg = configService.get<RedisConfig>('redis')!;
+        const queue = new Queue(QUEUE_NAMES.RECONCILIATION, {
+          connection: makeBullMQConnection(cfg),
+        });
+        (queue as any).on?.('error', () => {});
+        return queue;
+      },
+      inject: [ConfigService],
+    },
+    QueueHealthService,
+    QueueJobService,
+    FulfillmentQueueProducer,
+    ReferralQueueProducer,
+    PaymentQueueProducer,
+    ReconciliationQueueProducer,
+    ReferralWorker,
+    // PaymentWorker and ReconciliationWorker are registered in PaymentsModule
+    // to avoid: PaymentsModule → QueueModule → PaymentsModule (circular)
+  ],
+  exports: [
     QueueHealthService,
     FulfillmentQueueProducer,
     ReferralQueueProducer,
-    ReferralWorker,
+    PaymentQueueProducer,
+    ReconciliationQueueProducer,
+    QUEUE_PAYMENTS_TOKEN,
+    QUEUE_RECONCILIATION_TOKEN,
   ],
-  exports: [QueueHealthService, FulfillmentQueueProducer, ReferralQueueProducer],
 })
 export class QueueModule {}

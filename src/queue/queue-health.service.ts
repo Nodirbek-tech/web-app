@@ -8,7 +8,15 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Queue } from 'bullmq';
 import type Redis from 'ioredis';
-import { QUEUE_NAMES, QUEUE_REDIS_TOKEN, QUEUE_DEMO_TOKEN, QUEUE_FULFILLMENT_TOKEN, QUEUE_REFERRALS_TOKEN } from './queue.constants';
+import {
+  QUEUE_NAMES,
+  QUEUE_REDIS_TOKEN,
+  QUEUE_DEMO_TOKEN,
+  QUEUE_FULFILLMENT_TOKEN,
+  QUEUE_REFERRALS_TOKEN,
+  QUEUE_PAYMENTS_TOKEN,
+  QUEUE_RECONCILIATION_TOKEN,
+} from './queue.constants';
 import type { RedisConfig } from '../config/redis.config';
 
 export interface QueueJobCounts {
@@ -53,6 +61,10 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     private readonly fulfillmentQueue: Queue,
     @Inject(QUEUE_REFERRALS_TOKEN)
     private readonly referralQueue: Queue,
+    @Inject(QUEUE_PAYMENTS_TOKEN)
+    private readonly paymentsQueue: Queue,
+    @Inject(QUEUE_RECONCILIATION_TOKEN)
+    private readonly reconciliationQueue: Queue,
     private readonly configService: ConfigService,
   ) {}
 
@@ -69,26 +81,49 @@ export class QueueHealthService implements OnModuleInit, OnModuleDestroy {
     (this.referralQueue as any).on?.('error', (err: Error) => {
       this.logger.debug(`Referral queue error: ${err.message}`);
     });
+    (this.paymentsQueue as any).on?.('error', (err: Error) => {
+      this.logger.debug(`Payments queue error: ${err.message}`);
+    });
+    (this.reconciliationQueue as any).on?.('error', (err: Error) => {
+      this.logger.debug(`Reconciliation queue error: ${err.message}`);
+    });
   }
 
   async onModuleDestroy() {
     try { await this.demoQueue.close(); } catch { /* ignore */ }
     try { await this.fulfillmentQueue.close(); } catch { /* ignore */ }
     try { await this.referralQueue.close(); } catch { /* ignore */ }
+    try { await this.paymentsQueue.close(); } catch { /* ignore */ }
+    try { await this.reconciliationQueue.close(); } catch { /* ignore */ }
     try { await this.redisClient.quit(); } catch { /* ignore */ }
   }
 
   async checkHealth(): Promise<QueueHealthResult> {
-    const [redisStatus, demoStatus, fulfillmentStatus, referralStatus] = await Promise.all([
+    const [
+      redisStatus,
+      demoStatus,
+      fulfillmentStatus,
+      referralStatus,
+      paymentsStatus,
+      reconciliationStatus,
+    ] = await Promise.all([
       this.checkRedis(),
       this.checkQueue(QUEUE_NAMES.DEMO, this.demoQueue),
       this.checkQueue(QUEUE_NAMES.FULFILLMENT, this.fulfillmentQueue),
       this.checkQueue(QUEUE_NAMES.REFERRAL, this.referralQueue),
+      this.checkQueue(QUEUE_NAMES.PAYMENT, this.paymentsQueue),
+      this.checkQueue(QUEUE_NAMES.RECONCILIATION, this.reconciliationQueue),
     ]);
 
     return {
       redis: redisStatus,
-      queues: [demoStatus, fulfillmentStatus, referralStatus],
+      queues: [
+        demoStatus,
+        fulfillmentStatus,
+        referralStatus,
+        paymentsStatus,
+        reconciliationStatus,
+      ],
       timestamp: new Date().toISOString(),
     };
   }

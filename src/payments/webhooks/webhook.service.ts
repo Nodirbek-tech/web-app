@@ -3,6 +3,8 @@ import { WebhookProcessingStatus, WebhookVerificationStatus } from '@prisma/clie
 import { PrismaService } from '../../database/prisma.service';
 import { FulfillmentService } from '../../fulfillment/fulfillment.service';
 import { FulfillmentQueueProducer } from '../../queue/producers/fulfillment-queue.producer';
+import { PaymentQueueProducer } from '../../queue/producers/payment-queue.producer';
+import type { PaymentWebhookJobPayload } from '../../queue/producers/payment-queue.producer';
 import { MockWebhookDto } from '../dto/mock-webhook.dto';
 import { PaymentAuditService } from '../audit/payment-audit.service';
 import { TransactionsService } from '../transactions/transactions.service';
@@ -27,14 +29,14 @@ export class WebhookService {
     private readonly auditService: PaymentAuditService,
     private readonly fulfillmentService: FulfillmentService,
     private readonly fulfillmentQueueProducer: FulfillmentQueueProducer,
+    private readonly paymentQueueProducer: PaymentQueueProducer,
   ) {}
 
   async processMockWebhook(
     dto: MockWebhookDto,
     rawHeaders: Record<string, string>,
   ): Promise<WebhookResult> {
-    // 1. Log the raw webhook immediately — no idempotencyKey yet so every
-    //    incoming call gets its own audit row regardless of outcome.
+    // 1. Log the raw webhook immediately.
     const webhookLog = await this.prisma.webhookLog.create({
       data: {
         provider: 'MOCK',
@@ -46,7 +48,7 @@ export class WebhookService {
       },
     });
 
-    // 2. Verify signature.
+    // 2. Verify signature — reject before any queue entry.
     const signatureValid = this.verificationService.verifyMock(dto as any, dto.signature);
     await this.prisma.webhookLog.update({
       where: { id: webhookLog.id },
@@ -64,7 +66,7 @@ export class WebhookService {
       return { received: true, alreadyProcessed: false, message: 'Invalid webhook signature' };
     }
 
-    // 3. Locate the transaction.
+    // 3. Locate the transaction — reject before queue entry.
     const transaction = await this.transactionsService.findByProviderTransactionId(
       dto.providerTransactionId,
     );
@@ -74,15 +76,47 @@ export class WebhookService {
       return { received: true, alreadyProcessed: false, message: 'Transaction not found' };
     }
 
-    // 4. Idempotency check — has this event already moved the transaction to its
-    //    terminal state?  (e.g. SUCCESS webhook but txn is already SUCCESS)
+    // 4. Idempotency check — already terminal, nothing to do.
     if (this.idempotencyService.isAlreadyProcessed(transaction.status, dto.status)) {
       await this.setProcessingStatus(webhookLog.id, WebhookProcessingStatus.DUPLICATE);
       this.auditService.logDuplicateWebhook(dto.providerTransactionId, dto.status);
       return { received: true, alreadyProcessed: true };
     }
 
-    // 5. Route to handler.
+    // 5. Amount check for SUCCESS — reject bad webhooks before queue entry.
+    if (dto.status === 'SUCCESS' && dto.amountUzs !== transaction.amountUzs) {
+      const detail = `expected=${transaction.amountUzs} received=${dto.amountUzs}`;
+      await this.setProcessingStatus(webhookLog.id, WebhookProcessingStatus.REJECTED, `Amount mismatch: ${detail}`);
+      this.auditService.logSuspiciousWebhook('amount_mismatch', dto.providerTransactionId, detail);
+      return { received: true, alreadyProcessed: false, message: 'Amount mismatch — webhook rejected' };
+    }
+
+    // 6. Try to enqueue for async processing via payment queue.
+    //    Fallback to direct processing if Redis / BullMQ is unavailable.
+    const jobPayload: PaymentWebhookJobPayload = {
+      provider: 'mock',
+      providerTransactionId: dto.providerTransactionId,
+      transactionId: transaction.id,
+      orderId: transaction.orderId,
+      status: dto.status,
+      amount: dto.amountUzs,
+      currency: 'UZS',
+      webhookLogId: webhookLog.id,
+      receivedAt: new Date().toISOString(),
+    };
+
+    try {
+      const enqueued = await this.paymentQueueProducer.enqueuePaymentWebhook(jobPayload);
+      await this.setProcessingStatus(webhookLog.id, WebhookProcessingStatus.PROCESSED);
+      this.logger.log(`MOCK payment webhook queued: jobId=${enqueued.jobId} providerTxn=${dto.providerTransactionId}`);
+      return { received: true, alreadyProcessed: false };
+    } catch (enqueueErr) {
+      this.logger.warn(
+        `Payment queue enqueue failed — falling back to direct processing: ${(enqueueErr as Error).message}`,
+      );
+    }
+
+    // 7. Fallback: direct processing (original path — preserves all existing behaviour).
     if (dto.status === 'SUCCESS') {
       return this.handleSuccess(dto, transaction, webhookLog.id);
     }
@@ -101,13 +135,7 @@ export class WebhookService {
     transaction: NonNullable<Awaited<ReturnType<TransactionsService['findByProviderTransactionId']>>>,
     webhookLogId: string,
   ): Promise<WebhookResult> {
-    if (dto.amountUzs !== transaction.amountUzs) {
-      const detail = `expected=${transaction.amountUzs} received=${dto.amountUzs}`;
-      await this.setProcessingStatus(webhookLogId, WebhookProcessingStatus.REJECTED, `Amount mismatch: ${detail}`);
-      this.auditService.logSuspiciousWebhook('amount_mismatch', dto.providerTransactionId, detail);
-      return { received: true, alreadyProcessed: false, message: 'Amount mismatch — webhook rejected' };
-    }
-
+    // Amount check already done above (step 5) before reaching fallback path.
     await this.transactionsService.markSuccess(transaction.id, transaction.orderId, dto);
     await this.setProcessingStatus(webhookLogId, WebhookProcessingStatus.PROCESSED);
     this.auditService.logPaymentSuccess(transaction.id, transaction.orderId, dto.providerTransactionId);
@@ -117,7 +145,7 @@ export class WebhookService {
       try {
         const enqueued = await this.fulfillmentQueueProducer.enqueueFulfillmentDelivery({ orderId });
         if (!enqueued) {
-          this.logger.warn(`Queue enqueue failed for order ${orderId} — falling back to direct fulfillment`);
+          this.logger.warn(`Fulfillment queue enqueue failed for order ${orderId} — falling back to direct fulfillment`);
           await this.fulfillmentService.enqueueOrderFulfillment(orderId);
         }
       } catch (err) {
