@@ -23,6 +23,7 @@ import { AdminDeliveryHealthPage } from '../pages/AdminDeliveryHealthPage'
 import { AdminQueueHealthPage } from '../pages/AdminQueueHealthPage'
 import { AdminQueueJobsPage } from '../pages/AdminQueueJobsPage'
 import { AdminDLQPage } from '../pages/AdminDLQPage'
+import { AdminInventoryPage } from '../pages/AdminInventoryPage'
 
 export function AdminRoutes() {
   return (
@@ -58,6 +59,8 @@ export function AdminRoutes() {
           <Route path="queues/jobs" element={<AdminQueueJobsPage />} />
           {/* Phase 15 — Dead Letter Queue */}
           <Route path="queues/dlq" element={<AdminDLQPage />} />
+          {/* Phase 17A/B — Inventory */}
+          <Route path="inventory" element={<AdminInventoryPage />} />
         </Route>
       </Route>
 

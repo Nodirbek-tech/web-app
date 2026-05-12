@@ -17,6 +17,7 @@ import {
   Settings,
   Activity,
   Database,
+  Boxes,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAdminAuthStore } from '../stores/admin-auth.store'
@@ -40,6 +41,7 @@ const NAV_ITEMS = [
   { to: '/admin/queues/health', label: 'Queue Health', icon: Database },
   { to: '/admin/queues/jobs', label: 'Queue Jobs', icon: Activity },
   { to: '/admin/queues/dlq', label: 'Dead Letter Queue', icon: AlertTriangle },
+  { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
 ]
 
 interface AdminSidebarProps {
