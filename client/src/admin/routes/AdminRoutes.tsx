@@ -20,6 +20,7 @@ import { AdminReferralLeaderboardPage } from '@/features/admin/referrals/pages/A
 import { AdminReferralRulesPage } from '@/features/admin/referrals/pages/AdminReferralRulesPage'
 import { AdminFulfillmentDiagnosticsPage } from '../pages/AdminFulfillmentDiagnosticsPage'
 import { AdminDeliveryHealthPage } from '../pages/AdminDeliveryHealthPage'
+import { AdminQueueHealthPage } from '../pages/AdminQueueHealthPage'
 
 export function AdminRoutes() {
   return (
@@ -49,6 +50,8 @@ export function AdminRoutes() {
           {/* Delivery */}
           <Route path="fulfillments/:orderId/diagnostics" element={<AdminFulfillmentDiagnosticsPage />} />
           <Route path="delivery/health" element={<AdminDeliveryHealthPage />} />
+          {/* Phase 13A — Queue health */}
+          <Route path="queues/health" element={<AdminQueueHealthPage />} />
         </Route>
       </Route>
 

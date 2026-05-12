@@ -9,6 +9,7 @@ import databaseConfig from './config/database.config';
 import jwtConfig from './config/jwt.config';
 import telegramConfig from './config/telegram.config';
 import paymentConfig from './config/payment.config';
+import redisConfig from './config/redis.config';
 import { validateConfig } from './config/validation.config';
 
 import { PrismaModule } from './database/prisma.module';
@@ -26,6 +27,7 @@ import { TelegramModule } from './telegram/telegram.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { ReferralsModule } from './referrals/referrals.module';
 import { TelegramDeliveryModule } from './telegram-delivery/telegram-delivery.module';
+import { QueueModule } from './queue/queue.module';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { THROTTLE_LIMIT, THROTTLE_TTL } from './common/constants/app.constants';
 
@@ -34,7 +36,7 @@ import { THROTTLE_LIMIT, THROTTLE_TTL } from './common/constants/app.constants';
     ScheduleModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, databaseConfig, jwtConfig, telegramConfig, paymentConfig],
+      load: [appConfig, databaseConfig, jwtConfig, telegramConfig, paymentConfig, redisConfig],
       validate: validateConfig,
       envFilePath: '.env',
     }),
@@ -88,6 +90,7 @@ import { THROTTLE_LIMIT, THROTTLE_TTL } from './common/constants/app.constants';
     RealtimeModule,
     ReferralsModule,
     TelegramDeliveryModule,
+    QueueModule,
   ],
 })
 export class AppModule implements NestModule {
