@@ -18,6 +18,9 @@ import {
   Activity,
   Database,
   Boxes,
+  Truck,
+  Route,
+  CheckCircle2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAdminAuthStore } from '../stores/admin-auth.store'
@@ -37,6 +40,11 @@ const NAV_ITEMS = [
   { to: '/admin/referrals/fraud', label: 'Fraud Flags', icon: AlertTriangle },
   { to: '/admin/referrals/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/admin/referrals/rules', label: 'Ref Rules', icon: Settings },
+  { to: '/admin/delivery', label: 'Delivery Ops', icon: Truck },
+  { to: '/admin/delivery/providers', label: 'Del. Providers', icon: Users },
+  { to: '/admin/delivery/routing', label: 'Del. Routing', icon: Route },
+  { to: '/admin/delivery/confirmations', label: 'Del. Confirmations', icon: CheckCircle2 },
+  { to: '/admin/delivery/safety', label: 'Del. Safety', icon: Shield },
   { to: '/admin/delivery/health', label: 'Delivery Health', icon: Activity },
   { to: '/admin/queues/health', label: 'Queue Health', icon: Database },
   { to: '/admin/queues/jobs', label: 'Queue Jobs', icon: Activity },

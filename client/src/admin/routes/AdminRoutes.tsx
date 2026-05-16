@@ -24,6 +24,11 @@ import { AdminQueueHealthPage } from '../pages/AdminQueueHealthPage'
 import { AdminQueueJobsPage } from '../pages/AdminQueueJobsPage'
 import { AdminDLQPage } from '../pages/AdminDLQPage'
 import { AdminInventoryPage } from '../pages/AdminInventoryPage'
+import { AdminDeliveryOperationsPage } from '../pages/AdminDeliveryOperationsPage'
+import { AdminDeliveryProvidersPage } from '../pages/AdminDeliveryProvidersPage'
+import { AdminDeliveryRoutingPage } from '../pages/AdminDeliveryRoutingPage'
+import { AdminDeliveryConfirmationsPage } from '../pages/AdminDeliveryConfirmationsPage'
+import { AdminDeliverySafetyPage } from '../pages/AdminDeliverySafetyPage'
 
 export function AdminRoutes() {
   return (
@@ -61,6 +66,12 @@ export function AdminRoutes() {
           <Route path="queues/dlq" element={<AdminDLQPage />} />
           {/* Phase 17A/B — Inventory */}
           <Route path="inventory" element={<AdminInventoryPage />} />
+          {/* Phase 23 — Delivery Operations */}
+          <Route path="delivery" element={<AdminDeliveryOperationsPage />} />
+          <Route path="delivery/providers" element={<AdminDeliveryProvidersPage />} />
+          <Route path="delivery/routing" element={<AdminDeliveryRoutingPage />} />
+          <Route path="delivery/confirmations" element={<AdminDeliveryConfirmationsPage />} />
+          <Route path="delivery/safety" element={<AdminDeliverySafetyPage />} />
         </Route>
       </Route>
 
