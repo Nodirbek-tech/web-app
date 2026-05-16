@@ -27,6 +27,6 @@ import { InventoryRoutingController } from './inventory-routing.controller';
     InventoryAlertService,
     InventoryRoutingService,
   ],
-  exports: [InventoryService, InventoryReservationService],
+  exports: [InventoryService, InventoryReservationService, InventoryRoutingService],
 })
 export class InventoryModule {}
