@@ -606,6 +606,52 @@ model InventoryAlert {
   @@map("inventory_alerts")
 }
 
+// ─── Delivery Safety Enums ────────────────────────────────────────────────────
+
+enum DeliverySafetyStatus {
+  HEALTHY
+  WARNING
+  COOLDOWN
+  CIRCUIT_OPEN
+  BLOCKED
+}
+
+// ─── Delivery Safety Model ────────────────────────────────────────────────────
+
+model DeliveryProviderSafetyState {
+  id String @id @default(cuid())
+
+  providerAccountId String                  @unique
+  providerAccount   DeliveryProviderAccount @relation(fields: [providerAccountId], references: [id], onDelete: Cascade)
+
+  safetyStatus DeliverySafetyStatus @default(HEALTHY)
+
+  failureCount        Int @default(0)
+  consecutiveFailures Int @default(0)
+  successCount        Int @default(0)
+
+  lastFailureAt DateTime?
+  lastSuccessAt DateTime?
+
+  cooldownUntil DateTime?
+
+  circuitOpenedAt DateTime?
+  circuitReason   String?
+
+  requestsLastMinute Int @default(0)
+  requestsLastHour   Int @default(0)
+
+  lastRequestAt DateTime?
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([safetyStatus])
+  @@index([cooldownUntil])
+}
+
 // ─── Delivery Confirmation Enums ─────────────────────────────────────────────
 
 enum DeliveryConfirmationStatus {
@@ -725,6 +771,7 @@ model DeliveryProviderAccount {
   updatedAt DateTime @updatedAt
 
   deliveryConfirmations DeliveryConfirmation[]
+  safetyState           DeliveryProviderSafetyState?
 
   @@index([providerType])
   @@index([status])

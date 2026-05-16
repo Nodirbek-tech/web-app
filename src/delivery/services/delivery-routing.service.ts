@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
 import { InventoryRoutingService } from '../../inventory/inventory-routing.service';
 import { DeliveryProviderRegistryService } from './delivery-provider-registry.service';
+import { DeliverySafetyService } from './delivery-safety.service';
 import { DeliveryProviderType } from '../enums/delivery-provider-type.enum';
 import { DeliveryProviderAccountStatus } from '../enums/delivery-provider-account-status.enum';
 import { DeliveryProviderAccountType } from '../enums/delivery-provider-account-type.enum';
@@ -36,6 +37,7 @@ export class DeliveryRoutingService {
     private readonly prisma: PrismaService,
     private readonly inventoryRouting: InventoryRoutingService,
     private readonly registry: DeliveryProviderRegistryService,
+    private readonly safety: DeliverySafetyService,
   ) {}
 
   async simulateRoute(dto: DeliveryRouteTestDto): Promise<DeliveryRoutePlan> {
@@ -131,8 +133,24 @@ export class DeliveryRoutingService {
       }
     }
 
+    // ── Step 3b: Filter by safety layer ──────────────────────────────────────
+    const safetyFiltered: RawProviderAccount[] = [];
+    for (const pa of eligible) {
+      const routable = await this.safety.isProviderRoutable(pa.id);
+      if (!routable) {
+        const safetyResult = await this.safety.evaluateProviderSafety(pa.id);
+        exclusions.push({
+          providerAccountId: pa.id,
+          reason: safetyResult.exclusionReason ?? `Safety status: ${safetyResult.safetyStatus}`,
+        });
+      } else {
+        safetyFiltered.push(pa);
+      }
+    }
+    const finalEligible = safetyFiltered;
+
     // Sort by session health desc, priority asc, createdAt asc
-    eligible.sort((a, b) => {
+    finalEligible.sort((a, b) => {
       const sessionDiff =
         this.sessionHealthScore(b.sessionStatus) - this.sessionHealthScore(a.sessionStatus);
       if (sessionDiff !== 0) return sessionDiff;
@@ -143,7 +161,7 @@ export class DeliveryRoutingService {
     // Apply preferred provider account hint
     let selected: RawProviderAccount | null = null;
     if (preferredProviderAccountId) {
-      selected = eligible.find((pa) => pa.id === preferredProviderAccountId) ?? null;
+      selected = finalEligible.find((pa) => pa.id === preferredProviderAccountId) ?? null;
       if (!selected) {
         warnings.push(
           `Preferred provider account ${preferredProviderAccountId} is not eligible; using best available`,
@@ -151,7 +169,7 @@ export class DeliveryRoutingService {
       }
     }
     if (!selected) {
-      selected = eligible[0] ?? null;
+      selected = finalEligible[0] ?? null;
     }
 
     if (!selected) {

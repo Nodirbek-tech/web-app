@@ -7,10 +7,12 @@ import { DeliveryProviderFactoryService } from './services/delivery-provider-fac
 import { ProviderAccountService } from './services/provider-account.service';
 import { DeliveryRoutingService } from './services/delivery-routing.service';
 import { DeliveryConfirmationService } from './services/delivery-confirmation.service';
+import { DeliverySafetyService } from './services/delivery-safety.service';
 import { AdminDeliveryController } from './controllers/admin-delivery.controller';
 import { AdminProviderAccountController } from './controllers/admin-provider-account.controller';
 import { AdminDeliveryRoutingController } from './controllers/admin-delivery-routing.controller';
 import { AdminDeliveryConfirmationController } from './controllers/admin-delivery-confirmation.controller';
+import { AdminDeliverySafetyController } from './controllers/admin-delivery-safety.controller';
 
 @Module({
   imports: [InventoryModule],
@@ -19,6 +21,7 @@ import { AdminDeliveryConfirmationController } from './controllers/admin-deliver
     AdminProviderAccountController,
     AdminDeliveryRoutingController,
     AdminDeliveryConfirmationController,
+    AdminDeliverySafetyController,
   ],
   providers: [
     MockDeliveryProvider,
@@ -28,6 +31,7 @@ import { AdminDeliveryConfirmationController } from './controllers/admin-deliver
     ProviderAccountService,
     DeliveryRoutingService,
     DeliveryConfirmationService,
+    DeliverySafetyService,
   ],
   exports: [
     DeliveryProviderRegistryService,
@@ -35,6 +39,7 @@ import { AdminDeliveryConfirmationController } from './controllers/admin-deliver
     ProviderAccountService,
     DeliveryRoutingService,
     DeliveryConfirmationService,
+    DeliverySafetyService,
   ],
 })
 export class DeliveryModule {}
