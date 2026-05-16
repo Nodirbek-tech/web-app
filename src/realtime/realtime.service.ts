@@ -239,6 +239,32 @@ export class RealtimeService {
     });
   }
 
+  publishInventoryAlert(params: {
+    alertId: string;
+    accountId?: string;
+    accountName?: string;
+    alertType: string;
+    severity: string;
+    title: string;
+    currentValue?: number;
+    threshold?: number;
+  }): void {
+    const type =
+      params.severity === 'CRITICAL'
+        ? RealtimeEventType.INVENTORY_CRITICAL_BALANCE
+        : RealtimeEventType.INVENTORY_LOW_BALANCE;
+    this.emit({
+      id: randomUUID(),
+      type,
+      scope: 'ADMIN',
+      payload: { ...params, detectedAt: new Date().toISOString() },
+      createdAt: new Date().toISOString(),
+    });
+    this.logger.warn(
+      `[RT] ${type} account=${params.accountName ?? params.accountId} severity=${params.severity} value=${params.currentValue}`,
+    );
+  }
+
   publishProviderHealthChanged(params: { provider: string; healthy: boolean; error?: string }): void {
     this.emit({
       id: randomUUID(),

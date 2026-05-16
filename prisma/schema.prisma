@@ -501,6 +501,7 @@ model InventoryAccount {
   updatedAt DateTime @updatedAt
 
   ledgerEntries InventoryLedgerEntry[]
+  alerts        InventoryAlert[]
 
   @@index([status])
   @@index([providerType])
@@ -560,6 +561,42 @@ model InventoryReservation {
   @@index([status])
   @@index([createdAt])
   @@map("inventory_reservations")
+}
+
+// ─── Inventory Alerts ─────────────────────────────────────────────────────────
+
+enum InventoryAlertType {
+  LOW_AVAILABLE_BALANCE
+  NEGATIVE_BALANCE
+  RECONCILIATION_WARNING
+}
+
+enum InventoryAlertSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+model InventoryAlert {
+  id           String                 @id @default(cuid())
+  type         InventoryAlertType
+  severity     InventoryAlertSeverity
+  accountId    String?
+  title        String
+  message      String
+  threshold    Int?
+  currentValue Int?
+  resolved     Boolean                @default(false)
+  resolvedAt   DateTime?
+  createdAt    DateTime               @default(now())
+
+  account InventoryAccount? @relation(fields: [accountId], references: [id])
+
+  @@index([resolved])
+  @@index([severity])
+  @@index([type])
+  @@index([createdAt])
+  @@map("inventory_alerts")
 }
 
 // ─── Delivery Enums ───────────────────────────────────────────────────────────

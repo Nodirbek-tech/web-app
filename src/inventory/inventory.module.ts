@@ -6,10 +6,23 @@ import { InventoryDiagnosticsService } from './inventory-diagnostics.service';
 import { InventoryDiagnosticsController } from './inventory-diagnostics.controller';
 import { InventoryReconciliationService } from './inventory-reconciliation.service';
 import { InventoryReconciliationController } from './inventory-reconciliation.controller';
+import { InventoryAlertService } from './inventory-alert.service';
+import { InventoryAlertController } from './inventory-alert.controller';
 
 @Module({
-  controllers: [InventoryController, InventoryDiagnosticsController, InventoryReconciliationController],
-  providers: [InventoryService, InventoryReservationService, InventoryDiagnosticsService, InventoryReconciliationService],
+  controllers: [
+    InventoryController,
+    InventoryDiagnosticsController,
+    InventoryReconciliationController,
+    InventoryAlertController,
+  ],
+  providers: [
+    InventoryService,
+    InventoryReservationService,
+    InventoryDiagnosticsService,
+    InventoryReconciliationService,
+    InventoryAlertService,
+  ],
   exports: [InventoryService, InventoryReservationService],
 })
 export class InventoryModule {}
