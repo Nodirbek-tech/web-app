@@ -503,8 +503,9 @@ model InventoryAccount {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  ledgerEntries InventoryLedgerEntry[]
-  alerts        InventoryAlert[]
+  ledgerEntries            InventoryLedgerEntry[]
+  alerts                   InventoryAlert[]
+  deliveryProviderAccounts DeliveryProviderAccount[]
 
   @@index([status])
   @@index([providerType])
@@ -649,6 +650,64 @@ enum DeliveryActorType {
   ADMIN
   PROVIDER
   USER
+}
+
+// ─── Delivery Provider Account Enums ─────────────────────────────────────────
+
+enum DeliveryProviderAccountStatus {
+  ACTIVE
+  DISABLED
+  COOLDOWN
+  ERROR
+  MAINTENANCE
+}
+
+enum DeliveryProviderSessionStatus {
+  NOT_CONFIGURED
+  CONFIGURED
+  CONNECTED
+  DISCONNECTED
+  EXPIRED
+  ERROR
+}
+
+enum DeliveryProviderAccountType {
+  MOCK
+  TELEGRAM_REAL
+}
+
+// ─── Delivery Provider Account Model ─────────────────────────────────────────
+
+model DeliveryProviderAccount {
+  id            String                        @id @default(cuid())
+  providerType  DeliveryProviderAccountType
+  displayName   String
+  status        DeliveryProviderAccountStatus @default(DISABLED)
+  sessionStatus DeliveryProviderSessionStatus @default(NOT_CONFIGURED)
+
+  inventoryAccountId String?
+  inventoryAccount   InventoryAccount? @relation(fields: [inventoryAccountId], references: [id], onDelete: SetNull)
+
+  priority        Int     @default(100)
+  isDefault       Boolean @default(false)
+  supportsStars   Boolean @default(true)
+  supportsPremium Boolean @default(false)
+
+  lastHealthCheckAt DateTime?
+  lastErrorCode     String?
+  lastErrorMessage  String?
+  cooldownUntil     DateTime?
+
+  metadata Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([providerType])
+  @@index([status])
+  @@index([sessionStatus])
+  @@index([inventoryAccountId])
+  @@index([priority])
 }
 
 // ─── Delivery Models ──────────────────────────────────────────────────────────
