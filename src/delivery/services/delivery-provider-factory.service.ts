@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DeliveryProviderRegistryService } from './delivery-provider-registry.service';
 import { MockDeliveryProvider } from '../providers/mock/mock-delivery.provider';
+import { TelegramRealDeliveryProvider } from '../providers/telegram-real/telegram-real-delivery.provider';
 import { IDeliveryProvider, DeliveryResult } from '../interfaces/delivery-provider.interface';
 import { DeliveryProviderType } from '../enums/delivery-provider-type.enum';
 import { DeliveryResultStatus } from '../enums/delivery-result-status.enum';
@@ -15,21 +16,36 @@ export class DeliveryProviderFactoryService implements OnModuleInit {
   constructor(
     private readonly registry: DeliveryProviderRegistryService,
     private readonly mockProvider: MockDeliveryProvider,
+    private readonly telegramRealProvider: TelegramRealDeliveryProvider,
     private readonly config: ConfigService,
   ) {}
 
   onModuleInit(): void {
     this.registry.register(this.mockProvider);
-    this.logger.log(`Delivery provider factory initialized — default provider: ${this.getDefaultProviderType()}`);
+    // Always register TELEGRAM_REAL for diagnostics visibility, even when disabled
+    this.registry.register(this.telegramRealProvider);
+    this.logger.log(
+      `Delivery provider factory initialized — default provider: ${this.getDefaultProviderType()}`,
+    );
   }
 
   getProvider(type?: DeliveryProviderType): IDeliveryProvider {
     const resolved = type ?? this.getDefaultProviderType();
     const provider = this.registry.getProvider(resolved);
+
     if (!provider) {
       this.logger.warn(`Provider not found for type=${resolved}, falling back to MOCK`);
       return this.mockProvider;
     }
+
+    // If the resolved real provider is disabled and it's the default, fall back to MOCK
+    if (resolved === DeliveryProviderType.TELEGRAM_REAL && !provider.getProviderInfo().enabled) {
+      this.logger.warn(
+        `TELEGRAM_REAL provider is disabled — falling back to MOCK for delivery`,
+      );
+      return this.mockProvider;
+    }
+
     return provider;
   }
 
@@ -38,6 +54,11 @@ export class DeliveryProviderFactoryService implements OnModuleInit {
   }
 
   getDefaultProviderType(): DeliveryProviderType {
+    const deliveryDefault = this.config.get<string>('telegram.deliveryDefaultProvider', 'MOCK');
+    if (deliveryDefault === 'TELEGRAM_REAL') {
+      return DeliveryProviderType.TELEGRAM_REAL;
+    }
+    // Legacy fallback: respect TELEGRAM_PROVIDER_MODE=real if DELIVERY_DEFAULT_PROVIDER not set
     const mode = this.config.get<string>('telegram.providerMode', 'mock');
     return mode === 'real' ? DeliveryProviderType.TELEGRAM_REAL : DeliveryProviderType.MOCK;
   }

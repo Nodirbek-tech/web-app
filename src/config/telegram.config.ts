@@ -18,4 +18,13 @@ export default registerAs('telegram', () => ({
   deliveryTimeoutMs: parseInt(process.env.TELEGRAM_DELIVERY_TIMEOUT_MS ?? '30000', 10),
   deliveryMaxRetries: parseInt(process.env.TELEGRAM_DELIVERY_MAX_RETRIES ?? '5', 10),
   deliveryRateLimitPerMinute: parseInt(process.env.TELEGRAM_RATE_LIMIT_PER_MINUTE ?? '30', 10),
+  // Phase 22B delivery provider routing
+  deliveryDefaultProvider: process.env.DELIVERY_DEFAULT_PROVIDER ?? 'MOCK',
+  // Phase 22B telegram-real provider config
+  telegramRealEnabled: process.env.TELEGRAM_REAL_PROVIDER_ENABLED === 'true',
+  telegramRealDryRun: process.env.TELEGRAM_REAL_DRY_RUN !== 'false',
+  telegramRealProviderName: process.env.TELEGRAM_REAL_PROVIDER_NAME ?? 'Telegram Real Provider',
+  telegramRealMaxStarsPerDelivery: parseInt(process.env.TELEGRAM_REAL_MAX_STARS_PER_DELIVERY ?? '1000', 10),
+  telegramRealSupportsStars: process.env.TELEGRAM_REAL_SUPPORTS_STARS !== 'false',
+  telegramRealSupportsPremium: process.env.TELEGRAM_REAL_SUPPORTS_PREMIUM === 'true',
 }));
