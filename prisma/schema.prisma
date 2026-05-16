@@ -495,6 +495,9 @@ model InventoryAccount {
 
   lowBalanceThreshold Int @default(100)
 
+  preferredForFulfillment Boolean @default(false)
+  priority                Int     @default(100)
+
   metadata Json?
 
   createdAt DateTime @default(now())
@@ -505,6 +508,7 @@ model InventoryAccount {
 
   @@index([status])
   @@index([providerType])
+  @@index([priority])
   @@map("inventory_accounts")
 }
 

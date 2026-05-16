@@ -8,6 +8,8 @@ import { InventoryReconciliationService } from './inventory-reconciliation.servi
 import { InventoryReconciliationController } from './inventory-reconciliation.controller';
 import { InventoryAlertService } from './inventory-alert.service';
 import { InventoryAlertController } from './inventory-alert.controller';
+import { InventoryRoutingService } from './inventory-routing.service';
+import { InventoryRoutingController } from './inventory-routing.controller';
 
 @Module({
   controllers: [
@@ -15,6 +17,7 @@ import { InventoryAlertController } from './inventory-alert.controller';
     InventoryDiagnosticsController,
     InventoryReconciliationController,
     InventoryAlertController,
+    InventoryRoutingController,
   ],
   providers: [
     InventoryService,
@@ -22,6 +25,7 @@ import { InventoryAlertController } from './inventory-alert.controller';
     InventoryDiagnosticsService,
     InventoryReconciliationService,
     InventoryAlertService,
+    InventoryRoutingService,
   ],
   exports: [InventoryService, InventoryReservationService],
 })
