@@ -209,13 +209,14 @@ model Order {
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
 
-  user                 User                  @relation(fields: [userId], references: [id])
-  product              Product               @relation(fields: [productId], references: [id])
-  transactions         Transaction[]
-  fulfillmentLogs      FulfillmentLog[]
-  deliveryAttempts     DeliveryAttempt[]
-  deliveryEvents       DeliveryEvent[]
-  inventoryReservation InventoryReservation?
+  user                  User                   @relation(fields: [userId], references: [id])
+  product               Product                @relation(fields: [productId], references: [id])
+  transactions          Transaction[]
+  fulfillmentLogs       FulfillmentLog[]
+  deliveryAttempts      DeliveryAttempt[]
+  deliveryEvents        DeliveryEvent[]
+  inventoryReservation  InventoryReservation?
+  deliveryConfirmations DeliveryConfirmation[]
 
   @@index([userId])
   @@index([status])
@@ -309,7 +310,8 @@ model FulfillmentLog {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
-  order Order @relation(fields: [orderId], references: [id])
+  order                 Order                  @relation(fields: [orderId], references: [id])
+  deliveryConfirmations DeliveryConfirmation[]
 
   @@index([orderId])
   @@index([status])
@@ -604,6 +606,25 @@ model InventoryAlert {
   @@map("inventory_alerts")
 }
 
+// ─── Delivery Confirmation Enums ─────────────────────────────────────────────
+
+enum DeliveryConfirmationStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  PARTIAL
+  UNKNOWN
+  EXPIRED
+}
+
+enum DeliveryReconciliationStatus {
+  NOT_REQUIRED
+  PENDING
+  RECONCILED
+  MISMATCH
+  FAILED
+}
+
 // ─── Delivery Enums ───────────────────────────────────────────────────────────
 
 enum DeliveryProductType {
@@ -703,6 +724,8 @@ model DeliveryProviderAccount {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  deliveryConfirmations DeliveryConfirmation[]
+
   @@index([providerType])
   @@index([status])
   @@index([sessionStatus])
@@ -769,4 +792,49 @@ model DeliveryEvent {
   @@index([deliveryAttemptId])
   @@index([type])
   @@index([createdAt])
+}
+
+// ─── Delivery Confirmation Model ──────────────────────────────────────────────
+
+model DeliveryConfirmation {
+  id String @id @default(cuid())
+
+  orderId String
+  order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  fulfillmentLogId String?
+  fulfillmentLog   FulfillmentLog? @relation(fields: [fulfillmentLogId], references: [id], onDelete: SetNull)
+
+  providerAccountId String?
+  providerAccount   DeliveryProviderAccount? @relation(fields: [providerAccountId], references: [id], onDelete: SetNull)
+
+  providerType DeliveryProviderAccountType
+
+  status               DeliveryConfirmationStatus   @default(PENDING)
+  reconciliationStatus DeliveryReconciliationStatus @default(PENDING)
+
+  providerReferenceId String?
+  externalDeliveryId  String?
+
+  quantity    Int
+  productType String
+
+  retryable Boolean @default(false)
+
+  providerResponse    Json?
+  normalizedResponse  Json?
+  reconciliationNotes String?
+
+  confirmedAt  DateTime?
+  reconciledAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orderId])
+  @@index([providerAccountId])
+  @@index([providerType])
+  @@index([status])
+  @@index([reconciliationStatus])
+  @@index([providerReferenceId])
 }
