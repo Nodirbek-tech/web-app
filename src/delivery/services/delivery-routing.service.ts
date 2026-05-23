@@ -191,7 +191,7 @@ export class DeliveryRoutingService {
 
     const providerAccountInfo: DeliveryProviderAccountInfo = {
       id: selected.id,
-      providerType: selected.providerType as 'MOCK' | 'TELEGRAM_REAL',
+      providerType: selected.providerType,
       displayName: selected.displayName,
       status: selected.status,
       sessionStatus: selected.sessionStatus,
@@ -298,14 +298,6 @@ export class DeliveryRoutingService {
     if (healthStr === 'WARNING' || healthStr === 'UNKNOWN') {
       routeStatus = 'WARNING';
       reason = `Provider health is ${healthStr}`;
-    } else if (providerType === DeliveryProviderType.TELEGRAM_REAL) {
-      // TELEGRAM_REAL is never production-READY while real delivery is not implemented
-      routeStatus = 'WARNING';
-      reason =
-        'TELEGRAM_REAL provider is registered but real delivery execution is not yet implemented (dry-run only)';
-      warnings.push(
-        'Real Telegram delivery is not implemented in this phase. This routing plan is for pre-configuration only.',
-      );
     } else {
       routeStatus = 'READY';
       reason = 'Route is ready for delivery';
@@ -369,8 +361,7 @@ export class DeliveryRoutingService {
       (pa) => (pa.providerType as string) === (DeliveryProviderAccountType.MOCK as string),
     );
     const telegramReal = allProviderAccounts.filter(
-      (pa) =>
-        (pa.providerType as string) === (DeliveryProviderAccountType.TELEGRAM_REAL as string),
+      (pa) => (pa.providerType as string) === 'TELEGRAM_REAL',
     );
 
     const routable = active.filter((pa) => {

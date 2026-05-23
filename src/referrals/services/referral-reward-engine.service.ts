@@ -31,6 +31,7 @@ export class ReferralRewardEngineService {
       },
     });
     if (!order) return;
+    if (!order.product) return;
     if (!order.user.referredByUserId) return;
 
     const relationship = await this.prisma.referralRelationship.findUnique({

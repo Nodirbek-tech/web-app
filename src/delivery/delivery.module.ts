@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { InventoryModule } from '../inventory/inventory.module';
 import { MockDeliveryProvider } from './providers/mock/mock-delivery.provider';
-import { TelegramRealDeliveryProvider } from './providers/telegram-real/telegram-real-delivery.provider';
 import { DeliveryProviderRegistryService } from './services/delivery-provider-registry.service';
 import { DeliveryProviderFactoryService } from './services/delivery-provider-factory.service';
 import { ProviderAccountService } from './services/provider-account.service';
@@ -25,7 +24,6 @@ import { AdminDeliverySafetyController } from './controllers/admin-delivery-safe
   ],
   providers: [
     MockDeliveryProvider,
-    TelegramRealDeliveryProvider,
     DeliveryProviderRegistryService,
     DeliveryProviderFactoryService,
     ProviderAccountService,

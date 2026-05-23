@@ -53,6 +53,10 @@ export class InventoryReservationService {
       return { success: false, reason: `Order ${orderId} not found` };
     }
 
+    if (!order.product) {
+      return { success: false, reason: `Order ${orderId} has no product` };
+    }
+
     // ── PREMIUM: skip Stars reservation in Phase 18A ───────────────────────────
     if (order.product.type === ProductType.TELEGRAM_PREMIUM) {
       this.logger.log(`[Reservation] Premium reservation skipped in Phase 18A for order ${orderId}`);

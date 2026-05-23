@@ -10,7 +10,7 @@ export interface DeliveryInventoryAccountInfo {
 
 export interface DeliveryProviderAccountInfo {
   id: string;
-  providerType: 'MOCK' | 'TELEGRAM_REAL';
+  providerType: string;
   displayName: string;
   status: string;
   sessionStatus: string;
@@ -18,7 +18,7 @@ export interface DeliveryProviderAccountInfo {
 }
 
 export interface DeliveryProviderInfo {
-  type: 'MOCK' | 'TELEGRAM_REAL';
+  type: string;
   health: string;
   capabilities: object;
 }

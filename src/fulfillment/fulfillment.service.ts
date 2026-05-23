@@ -27,6 +27,11 @@ export class FulfillmentService {
       return;
     }
 
+    if (!order.product) {
+      this.logger.error(`enqueueOrderFulfillment: order ${orderId} has no product`);
+      return;
+    }
+
     if (order.status !== OrderStatus.PAID) {
       this.logger.warn(`enqueueOrderFulfillment: order ${orderId} is ${order.status}, expected PAID — skipping`);
       return;
@@ -127,6 +132,10 @@ export class FulfillmentService {
 
     if (!order) {
       throw new NotFoundException(`Order ${orderId} not found`);
+    }
+
+    if (!order.product) {
+      throw new NotFoundException(`Order ${orderId} has no product`);
     }
 
     if (order.status !== OrderStatus.FAILED) {

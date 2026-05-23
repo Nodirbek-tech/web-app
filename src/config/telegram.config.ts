@@ -11,20 +11,13 @@ export default registerAs('telegram', () => ({
   mockStarsBalance: parseInt(process.env.TELEGRAM_MOCK_STARS_BALANCE ?? '10000', 10),
   lowBalanceThreshold: parseInt(process.env.TELEGRAM_LOW_BALANCE_THRESHOLD ?? '1000', 10),
   mockForceFailure: process.env.TELEGRAM_MOCK_FORCE_FAILURE === 'true',
-  // Phase 12 delivery config
+  // Phase 12 delivery config — real delivery disabled by default, wire in an official adapter to enable
   realDeliveryEnabled: process.env.TELEGRAM_REAL_DELIVERY_ENABLED === 'true',
   starsProvider: process.env.TELEGRAM_STARS_PROVIDER ?? '',
   premiumProvider: process.env.TELEGRAM_PREMIUM_PROVIDER ?? '',
   deliveryTimeoutMs: parseInt(process.env.TELEGRAM_DELIVERY_TIMEOUT_MS ?? '30000', 10),
   deliveryMaxRetries: parseInt(process.env.TELEGRAM_DELIVERY_MAX_RETRIES ?? '5', 10),
   deliveryRateLimitPerMinute: parseInt(process.env.TELEGRAM_RATE_LIMIT_PER_MINUTE ?? '30', 10),
-  // Phase 22B delivery provider routing
+  // Delivery default provider (MOCK is the only supported provider in the stable architecture)
   deliveryDefaultProvider: process.env.DELIVERY_DEFAULT_PROVIDER ?? 'MOCK',
-  // Phase 22B telegram-real provider config
-  telegramRealEnabled: process.env.TELEGRAM_REAL_PROVIDER_ENABLED === 'true',
-  telegramRealDryRun: process.env.TELEGRAM_REAL_DRY_RUN !== 'false',
-  telegramRealProviderName: process.env.TELEGRAM_REAL_PROVIDER_NAME ?? 'Telegram Real Provider',
-  telegramRealMaxStarsPerDelivery: parseInt(process.env.TELEGRAM_REAL_MAX_STARS_PER_DELIVERY ?? '1000', 10),
-  telegramRealSupportsStars: process.env.TELEGRAM_REAL_SUPPORTS_STARS !== 'false',
-  telegramRealSupportsPremium: process.env.TELEGRAM_REAL_SUPPORTS_PREMIUM === 'true',
 }));

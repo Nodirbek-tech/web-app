@@ -237,11 +237,8 @@ export class ProviderAccountService {
       lastErrorMessage: account.lastErrorMessage,
       cooldownActive: isCooldownActive,
       cooldownUntil: isCooldownActive ? account.cooldownUntil : null,
-      phase: 'Phase 22C',
-      message:
-        account.providerType === DeliveryProviderAccountType.TELEGRAM_REAL
-          ? 'Real Telegram sessions are not implemented in Phase 22C. This is a foundation endpoint only.'
-          : 'Mock provider accounts do not have real sessions.',
+      phase: 'stable',
+      message: 'Real session management is not implemented. Only MOCK provider accounts are supported in the current architecture.',
       capabilities: {
         realSessionSupported: false,
         realDeliverySupported: false,

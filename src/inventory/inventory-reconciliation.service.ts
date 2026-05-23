@@ -76,6 +76,7 @@ export class InventoryReconciliationService {
     });
 
     if (!order) throw new NotFoundException(`Order ${orderId} not found`);
+    if (!order.product) throw new NotFoundException(`Order ${orderId} has no product`);
 
     const ledgerEntries = await this.prisma.inventoryLedgerEntry.findMany({
       where: { referenceType: 'ORDER', referenceId: orderId },

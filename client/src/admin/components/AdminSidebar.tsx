@@ -4,7 +4,6 @@ import {
   ShoppingCart,
   CreditCard,
   Package,
-  Star,
   Shield,
   AlertTriangle,
   LogOut,
@@ -17,10 +16,7 @@ import {
   Settings,
   Activity,
   Database,
-  Boxes,
-  Truck,
-  Route,
-  CheckCircle2,
+  Star,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAdminAuthStore } from '../stores/admin-auth.store'
@@ -31,7 +27,6 @@ const NAV_ITEMS = [
   { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
   { to: '/admin/payments', label: 'Payments', icon: CreditCard },
   { to: '/admin/fulfillments', label: 'Fulfillments', icon: Package },
-  { to: '/admin/telegram/balance', label: 'Telegram Balance', icon: Star },
   { to: '/admin/providers', label: 'Providers', icon: Shield },
   { to: '/admin/failed-orders', label: 'Failed Orders', icon: AlertTriangle },
   { to: '/admin/referrals', label: 'Referrals', icon: Gift },
@@ -40,16 +35,9 @@ const NAV_ITEMS = [
   { to: '/admin/referrals/fraud', label: 'Fraud Flags', icon: AlertTriangle },
   { to: '/admin/referrals/leaderboard', label: 'Leaderboard', icon: Trophy },
   { to: '/admin/referrals/rules', label: 'Ref Rules', icon: Settings },
-  { to: '/admin/delivery', label: 'Delivery Ops', icon: Truck },
-  { to: '/admin/delivery/providers', label: 'Del. Providers', icon: Users },
-  { to: '/admin/delivery/routing', label: 'Del. Routing', icon: Route },
-  { to: '/admin/delivery/confirmations', label: 'Del. Confirmations', icon: CheckCircle2 },
-  { to: '/admin/delivery/safety', label: 'Del. Safety', icon: Shield },
-  { to: '/admin/delivery/health', label: 'Delivery Health', icon: Activity },
   { to: '/admin/queues/health', label: 'Queue Health', icon: Database },
   { to: '/admin/queues/jobs', label: 'Queue Jobs', icon: Activity },
   { to: '/admin/queues/dlq', label: 'Dead Letter Queue', icon: AlertTriangle },
-  { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
 ]
 
 interface AdminSidebarProps {

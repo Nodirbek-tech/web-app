@@ -12,7 +12,6 @@ import { useAdminRealtime } from '../hooks/useAdminRealtime'
 import { adminOrdersApi } from '../api/admin-orders.api'
 import { adminPaymentsApi } from '../api/admin-payments.api'
 import { adminFulfillmentsApi } from '../api/admin-fulfillments.api'
-import { adminTelegramApi } from '../api/admin-telegram.api'
 import { fmtUzs, fmtDateTime, fmtUserName } from '../utils/admin-formatters'
 import { RealtimeEvent, RealtimeEventType } from '@/lib/realtime/realtimeTypes'
 import type { AdminOrder, AdminFulfillment } from '../types/admin.types'
@@ -25,7 +24,6 @@ interface DashStats {
   totalPayments: number
   pendingPayments: number
   failedFulfillments: number
-  telegramHealthy: boolean | null
   allProvidersHealthy: boolean | null
 }
 
@@ -41,11 +39,10 @@ export function AdminDashboardPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [orders, payments, fulfillments, telegramHealth, providerHealth] = await Promise.allSettled([
+      const [orders, payments, fulfillments, providerHealth] = await Promise.allSettled([
         adminOrdersApi.getAll({ limit: 100 }),
         adminPaymentsApi.getAll({ limit: 100 }),
         adminFulfillmentsApi.getAll({ limit: 50 }),
-        adminTelegramApi.getHealth(),
         adminPaymentsApi.getProvidersHealth(),
       ])
 
@@ -61,7 +58,6 @@ export function AdminDashboardPage() {
         totalPayments: paymentList.length,
         pendingPayments: paymentList.filter((p) => p.status === 'PENDING').length,
         failedFulfillments: fulfillList.filter((f) => ['FAILED', 'MAX_RETRIES_EXCEEDED'].includes(f.status)).length,
-        telegramHealthy: telegramHealth.status === 'fulfilled' ? telegramHealth.value.status === 'HEALTHY' : null,
         allProvidersHealthy: providerHealth.status === 'fulfilled' ? providerHealth.value.allHealthy : null,
       })
 
@@ -118,8 +114,8 @@ export function AdminDashboardPage() {
         <AdminStatCard title="Failed Fulfillments" value={stats?.failedFulfillments ?? '—'} color="danger" icon={<Package size={15} />} loading={loading} />
         <AdminStatCard
           title="System Health"
-          value={stats?.telegramHealthy == null ? '—' : stats.telegramHealthy && stats.allProvidersHealthy ? '✓ Healthy' : '⚠ Issues'}
-          color={stats?.telegramHealthy && stats?.allProvidersHealthy ? 'success' : 'warning'}
+          value={stats?.allProvidersHealthy == null ? '—' : stats.allProvidersHealthy ? '✓ Healthy' : '⚠ Issues'}
+          color={stats?.allProvidersHealthy ? 'success' : 'warning'}
           icon={<Star size={15} />}
           loading={loading}
         />
